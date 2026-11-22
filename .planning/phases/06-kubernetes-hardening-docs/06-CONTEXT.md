@@ -30,6 +30,13 @@ A reviewer can deploy Sentinel to a local Kubernetes cluster (`kubectl apply -k`
 - **D-08:** **`docs/demo.md` + `scripts/demo.sh`.** The script runs the spec §17 steps automatically on an isolated stack (own Compose project, never the protected `sentinel` stack), asserts each step's observable result, and exits non-zero on any failure. Steps 8–9 reuse the existing bench tooling / committed benchmark results rather than duplicating them; the Grafana step verifies panels via the Grafana/Prometheus API.
 - **D-09:** DEP-05 proof = one run of `scripts/demo.sh` **from a clean checkout** (fresh clone into a temp dir), output recorded in the plan SUMMARY. No asciinema/GIF recording. Whether demo.sh also runs in CI is Claude's discretion (only if it fits a bounded job budget).
 
+### Amendments after research (user decisions, 2026-11-22)
+- **D-07a (amends D-07):** Scan gate = "Own fails, upstream reports". Images we build (app image, nginx web image) and our dependencies fail CI on high/critical; a dependency-bump plan must land first (Go 1.26.11, Echo 4.16.6, brotli v1.2.7, klauspost/compress v1.20.2, nginx 1.30.7-alpine, certifi 2026.10.18, undici/zod non-major fixes — re-verify at plan time). Upstream third-party images (Redis, Postgres, Kafka, ClickHouse, observability) are scanned and reported but do not fail CI. govulncheck (reachable) and pip-audit findings fail unless covered by an explicit dated, justified allowlist entry (these tools report no severity).
+- **D-10:** Environment mode: the K8s base and kind overlay use a **non-production** mode (TLS to Postgres/Redis not required). The K8s docs and known limitations state that a real production deployment must enable production mode, which requires Postgres/Redis TLS (not delivered in this phase).
+- **D-11:** New image pin **approved**: `node:22.23.5-alpine` (by digest, re-verify at plan time) for a multi-stage nginx web image that builds `web/dist` itself (clean checkout and CI kind job need no host Node build).
+- **D-12:** `scripts/demo.sh` uses the **isolated bench stack** (`bench/stack.py`, 3 detectors, Prometheus/Grafana/Jaeger; floors ≥6 GiB MemAvailable, ≥15 GiB disk). Before the clean-checkout run, free only regenerable caches; if still short, stop and ask the user to free memory. Never call `make dev-up`/`seed`/`seed-scenarios` (they target the protected `sentinel` stack).
+- **Note:** hosted Actions on origin `6sLOGAN78/Sentinel` are blocked by a billing lock (user's account matter); hosted CI evidence continues to come from the `ci` mirror `chocopie247/Sentinel` (green at dbfc90a). ingress-nginx is retired — do not use it; serve the dashboard via the pinned nginx (reusing phase4.conf SSE settings) and `kubectl port-forward`. Do not use `trivy-action` (tags hijacked March 2026); use the checksum-verified Trivy binary.
+
 ### Claude's Discretion
 - Manifest layout (`deployments/k8s/base`, `overlays/kind`), labels, namespaces; how config (ConfigMap) vs secrets (Secret) are split — secrets must never be committed (generate from a gitignored env file or create in the CI job), API keys stay hashed.
 - Ingress for the dashboard/query API on kind (controller choice, SSE-safe settings: no buffering, long read timeouts), or port-forward only; Kafka, ClickHouse, PostgreSQL, Redis and Prometheus must be ClusterIP-only (DEP-02), with a check that enforces it (e.g. a manifest test that no such Service is NodePort/LoadBalancer/ingress-routed).
@@ -62,6 +69,7 @@ A reviewer can deploy Sentinel to a local Kubernetes cluster (`kubectl apply -k`
 - `docs/decisions/0010-observability-and-tracing.md` — metrics/tracing config, ports, sampling
 - `docs/decisions/0011-benchmark-method.md` — benchmark claims and where numbers come from
 - `docs/decisions/0007-event-time-state-pin-recovery.md`, `docs/decisions/0012-detector-history-recovery.md` — detector recovery and retention hazards (pin retention; K8s retention settings must keep them safe)
+- `.planning/phases/06-kubernetes-hardening-docs/06-RESEARCH.md` — versions/digests, Kafka StatefulSet design, scanner baseline, demo step mapping, doc gaps
 - `docs/decisions/README.md` — ADR index and format (check-adrs.sh)
 
 ### Current deployment, CI and docs
