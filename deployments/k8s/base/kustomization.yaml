@@ -4,6 +4,11 @@ namespace: sentinel
 resources:
   - namespace.yaml
   - kafka.yaml
+  - topic-init.yaml
 configMapGenerator:
   - name: kafka-topology
     envs: [kafka-topology.env]
+  - name: kafka-topics
+    envs: [topic-settings.env]
+  - name: kafka-topic-script
+    files: [topic-init.sh]
