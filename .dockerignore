@@ -18,6 +18,7 @@
 **/certs
 **/certificates
 web/node_modules
+web/dist
 generator/.venv
 **/.DS_Store
 **/*.log
