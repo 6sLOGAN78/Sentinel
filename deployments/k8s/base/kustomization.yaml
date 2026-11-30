@@ -5,6 +5,7 @@ resources:
   - namespace.yaml
   - kafka.yaml
   - topic-init.yaml
+  - datastores.yaml
 configMapGenerator:
   - name: kafka-topology
     envs: [kafka-topology.env]
@@ -12,3 +13,5 @@ configMapGenerator:
     envs: [topic-settings.env]
   - name: kafka-topic-script
     files: [topic-init.sh]
+  - name: sentinel-config
+    envs: [config.env]
