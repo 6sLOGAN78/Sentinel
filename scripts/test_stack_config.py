@@ -45,6 +45,29 @@ elif "--list" in args:
 
 
 class StackConfigTests(unittest.TestCase):
+    def test_kubernetes_base_has_three_stable_kraft_brokers(self):
+        base = ROOT / "deployments/k8s/base"
+        topology = dict(line.split("=", 1) for line in (base / "kafka-topology.env").read_text().splitlines())
+        self.assertEqual(
+            topology["KAFKA_CONTROLLER_QUORUM_VOTERS"],
+            ",".join(f"{index}@kafka-{index}.kafka-headless:9093" for index in range(3)),
+        )
+        self.assertTrue(all(value == "3" for key, value in topology.items() if key.endswith("REPLICATION_FACTOR")))
+        self.assertTrue(all(value == "2" for key, value in topology.items() if key.endswith(("MIN_ISR", "MIN_INSYNC_REPLICAS"))))
+        manifest = (base / "kafka.yaml").read_text()
+        for expected in (
+            "kind: StatefulSet", "replicas: 3", "podManagementPolicy: Parallel",
+            "serviceName: kafka-headless", "publishNotReadyAddresses: true",
+            "fieldPath: metadata.labels['apps.kubernetes.io/pod-index']",
+            "INTERNAL://$(POD_NAME).kafka-headless:9092", "enableServiceLinks: false",
+            'KAFKA_OFFSETS_RETENTION_MINUTES, value: "525600"',
+            "storage: 5Gi", "maxUnavailable: 1", "startupProbe:", "livenessProbe:", "readinessProbe:",
+        ):
+            self.assertIn(expected, manifest)
+        compose = (ROOT / "deployments/compose/docker-compose.yml").read_text()
+        kafka_pin = next(line.strip() for line in compose.splitlines() if "image: apache/kafka:" in line)
+        self.assertIn(kafka_pin, manifest)
+
     def test_five_workers_ready_in_default_stack(self):
         env = dict(os.environ)
         env.update(
