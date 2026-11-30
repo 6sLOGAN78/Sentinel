@@ -1,0 +1,30 @@
+# The demo runner appends this overlay to one validated sentinel-bench project.
+services:
+  web:
+    build:
+      context: ../..
+      dockerfile: deployments/docker/web.Dockerfile
+      labels:
+        org.opencontainers.image.revision: "${BENCH_GIT_SHA:?set in the bench env}"
+    depends_on:
+      query-api:
+        condition: service_healthy
+    ports: ["127.0.0.1:38088:8080"]
+    user: '101:101'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:rw,nosuid,nodev,noexec,mode=1777,size=32m"]
+    mem_limit: 64m
+    cpus: 0.25
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 2s
+      start_period: 10s
+      retries: 12
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

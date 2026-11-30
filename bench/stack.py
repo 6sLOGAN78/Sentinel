@@ -43,6 +43,7 @@ COMPOSE_FILES = (
     "deployments/compose/docker-compose.observability.yml",
     "deployments/compose/docker-compose.bench.yml",
 )
+DEMO_COMPOSE_FILE = "deployments/compose/docker-compose.demo.yml"
 INFRA_SERVICES = ("kafka", "clickhouse", "postgres", "redis")
 APP_SERVICES = ("ingest", "detector", "event-writer", "alert-writer", "query-api")
 OBSERVABILITY_SERVICES = ("prometheus", "grafana", "jaeger")
@@ -54,6 +55,7 @@ QUERY_API_PORTS = (38090, 38091)
 PROMETHEUS_PORT = 39090
 GRAFANA_PORT = 33000
 JAEGER_PORT = 36686
+DASHBOARD_PORT = 38088
 BENCH_PORTS = (
     PG_PORT,
     CH_HTTP_PORT,
@@ -205,10 +207,11 @@ def env_relpath(run_id: str) -> str:
     return f".local/bench/{run_id}/env"
 
 
-def compose_argv(run_id: str, *args: str) -> list[str]:
+def compose_argv(run_id: str, *args: str, dashboard: bool = False) -> list[str]:
     """The only way this module builds a compose command for a project."""
     argv = ["docker", "compose", "-p", project_name(run_id)]
-    for path in COMPOSE_FILES:
+    files = (*COMPOSE_FILES, DEMO_COMPOSE_FILE) if dashboard else COMPOSE_FILES
+    for path in files:
         argv += ["-f", path]
     return [*argv, "--env-file", env_relpath(run_id), *args]
 
@@ -567,9 +570,14 @@ def _git_settings(runner: Runner, root: Path) -> BenchSettings:
     return BenchSettings(git_sha=sha, git_dirty=bool(dirty))
 
 
-def _compose(runner: Runner, run_id: str, root: Path, timeout: float, *args: str) -> str:
+def _compose(
+    runner: Runner, run_id: str, root: Path, timeout: float, *args: str, dashboard: bool = False
+) -> str:
     return runner(
-        compose_argv(run_id, *args), cwd=root, env=child_environment("docker"), timeout=timeout
+        compose_argv(run_id, *args, dashboard=dashboard),
+        cwd=root,
+        env=child_environment("docker"),
+        timeout=timeout,
     )
 
 
@@ -759,17 +767,30 @@ def mint_jwt(
     return token, issued_no_earlier_than + JWT_LIFETIME
 
 
-def down(run_id: str, *, root: Path = ROOT, runner: Runner, require_env: bool = True) -> None:
+def down(
+    run_id: str,
+    *,
+    root: Path = ROOT,
+    runner: Runner,
+    require_env: bool = True,
+    dashboard: bool = False,
+) -> None:
     """Stop, then remove containers and networks. Volumes and images are kept."""
     project_name(run_id)
     if require_env:
         read_env(run_id, root=root)
-    _compose(runner, run_id, root, TIMEOUT_STOP, "stop")
-    _compose(runner, run_id, root, TIMEOUT_STOP, "down")
+    _compose(runner, run_id, root, TIMEOUT_STOP, "stop", dashboard=dashboard)
+    _compose(runner, run_id, root, TIMEOUT_STOP, "down", dashboard=dashboard)
 
 
 def purge(
-    run_id: str, confirm: bool, *, root: Path = ROOT, runner: Runner, require_env: bool = True
+    run_id: str,
+    confirm: bool,
+    *,
+    root: Path = ROOT,
+    runner: Runner,
+    require_env: bool = True,
+    dashboard: bool = False,
 ) -> None:
     """CONFIRM=1 only: remove this project's containers, volumes and built images, then
     its private directory. Pinned infra images (custom image names) are kept."""
@@ -778,7 +799,18 @@ def purge(
         raise BenchError(f"refusing to purge sentinel-bench-{run_id}: rerun with CONFIRM=1")
     if require_env:
         read_env(run_id, root=root)
-    _compose(runner, run_id, root, TIMEOUT_STOP, "down", "-v", "--remove-orphans", "--rmi", "local")
+    _compose(
+        runner,
+        run_id,
+        root,
+        TIMEOUT_STOP,
+        "down",
+        "-v",
+        "--remove-orphans",
+        "--rmi",
+        "local",
+        dashboard=dashboard,
+    )
     if not require_env:
         return
     try:

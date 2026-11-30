@@ -126,9 +126,7 @@ def _running_info(run_id: str, runner: stack.Runner) -> dict[str, Any] | None:
     }
 
 
-def _report_args(
-    raw_path: Path, *, supersede: bool, results_dir: Path | None = None
-) -> list[str]:
+def _report_args(raw_path: Path, *, supersede: bool, results_dir: Path | None = None) -> list[str]:
     """report.py arguments for a finished scenario."""
     args = ["--raw", str(raw_path), "--out", str(RESULTS if results_dir is None else results_dir)]
     return [*args, "--supersede"] if supersede else args

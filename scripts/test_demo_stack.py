@@ -54,9 +54,9 @@ class DemoStackTests(unittest.TestCase):
             self.assertIn("/healthz", " ".join(web["healthcheck"]["test"]))
             self.assertEqual(web["depends_on"]["query-api"]["condition"], "service_healthy")
             self.assertEqual(web["build"]["labels"]["org.opencontainers.image.revision"], "a" * 40)
-            for password in stack.read_env("fixture", root=Path(directory)).values():
-                if len(password) >= 43 and len(password) != 40:
-                    self.assertNotIn(password, json.dumps(web))
+            env = stack.read_env("fixture", root=Path(directory))
+            for key in stack.SECRET_KEYS:
+                self.assertNotIn(env[key], json.dumps(web))
 
     def test_owned_teardown_includes_the_dashboard_overlay(self):
         runner = Mock()
