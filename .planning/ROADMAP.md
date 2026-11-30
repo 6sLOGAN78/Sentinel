@@ -384,8 +384,8 @@ Plans:
 
 **Wave 2**
 
-- [ ] 06-02-PLAN.md — Build deployable migration and dashboard images from source (wave 2)
-- [ ] 06-03-PLAN.md — Render replay-safe KRaft topology and convergent topic bootstrap (wave 2)
+- [x] 06-02-PLAN.md — Build deployable migration and dashboard images from source (wave 2)
+- [x] 06-03-PLAN.md — Render replay-safe KRaft topology and convergent topic bootstrap (wave 2)
 - [ ] 06-05-PLAN.md — Reject unsafe manifests and install private pinned operator tooling (wave 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
@@ -420,7 +420,7 @@ Plans:
 | 3. Detection & Alert Pipeline | 21/21 | Complete    | 2026-10-21 |
 | 4. Query API & Analyst Dashboard | 26/26 | Complete | 2026-11-16 |
 | 5. Observability, Resilience & Scale | 28/28 | Complete | 2026-11-21 |
-| 6. Kubernetes, Hardening & Docs | 1/12 | In Progress | - |
+| 6. Kubernetes, Hardening & Docs | 3/12 | In Progress | - |
 
 ## Coverage
 

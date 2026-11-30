@@ -8,7 +8,7 @@ progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 125
-  completed_plans: 113
+  completed_plans: 115
   percent: 83
 ---
 
@@ -23,9 +23,9 @@ Current focus: Phase 6 (Kubernetes, Hardening & Docs). Wave 1 verified and commi
 ## Current Position
 
 Phase: 6 (Kubernetes, Hardening & Docs)
-Plan: 1 of 12 executed. Wave 2 is next.
+Plan: 3 of 12 executed. Wave 2 tool and manifest policy work is in progress.
 Status: Executing
-Last activity: 2026-12-01 — Verified and committed the approved dependency remediation in 06-01.
+Last activity: 2026-12-01 — Verified and committed clean-source app and web images and the shared Kafka bootstrap.
 
 - Research reused and six historical questions explicitly resolved from the later context amendments; primary pin rechecks documented in 06-PIN-EVIDENCE.md.
 - DEP-01..DEP-05 covered; all 13 locked decisions including D-07a mapped in 06-SOURCE-AUDIT.md. SDK decision gate passes 12/12 base IDs; amendment coverage independently reviewed.
