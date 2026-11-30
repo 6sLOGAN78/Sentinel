@@ -9,6 +9,9 @@ resources:
   - apps.yaml
   - migrations.yaml
   - web.yaml
+  - observability.yaml
+  - grafana.yaml
+  - ../../../observability
 configMapGenerator:
   - name: kafka-topology
     envs: [kafka-topology.env]

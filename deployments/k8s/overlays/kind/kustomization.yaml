@@ -1,0 +1,38 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [../../base]
+configMapGenerator:
+  - name: kafka-topology
+    behavior: merge
+    literals:
+      - KAFKA_CONTROLLER_QUORUM_VOTERS=0@kafka-0.kafka-headless:9093
+      - KAFKA_DEFAULT_REPLICATION_FACTOR=1
+      - KAFKA_MIN_INSYNC_REPLICAS=1
+      - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1
+      - KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=1
+      - KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1
+      - KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR=1
+      - KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR=1
+  - name: kafka-topics
+    behavior: merge
+    literals:
+      - TOPIC_REPLICATION_FACTOR=1
+      - TOPIC_MIN_ISR=1
+patches:
+  - patch: |-
+      apiVersion: apps/v1
+      kind: StatefulSet
+      metadata:
+        name: kafka
+        namespace: sentinel
+        annotations:
+          sentinel.local/kafka-topology: single-broker-not-ha
+      spec:
+        replicas: 1
+  - patch: |-
+      $patch: delete
+      apiVersion: policy/v1
+      kind: PodDisruptionBudget
+      metadata:
+        name: kafka
+        namespace: sentinel
