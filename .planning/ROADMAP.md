@@ -47,7 +47,7 @@ Plans:
 - [x] 01-07-PLAN.md — database/tern, migrations embed, redisx, ClickHouse runner and chmigrate tool
 - [x] 01-08-PLAN.md — Event JSON Schema, Go type, fixtures, skew and attribute validation
 
-**Wave 3** *(blocked on Wave 2 completion)*
+**Wave 3**
 
 - [x] 01-09-PLAN.md — DedupeKey (golden and fuzz), alert schema and Go type
 - [x] 01-10-PLAN.md — Container test helpers, app lifecycle, five binaries, lifecycle integration tests
@@ -188,7 +188,7 @@ Plans:
 - [x] 03-15-PLAN.md — Extract and test the strict AUTH rules loader without changing the real Kafka slice
 - [x] 03-16-PLAN.md — Extract the live Kafka detector adapters and test acknowledgements/metadata before adding other rules
 
-**Wave 3** *(blocked on Wave 2 completion)*
+**Wave 3**
 
 - [x] 03-03-PLAN.md — Detect a port scan as twenty exact distinct destination ports in one event-time minute
 - [x] 03-17-PLAN.md — Extract and prove native alert stores immediately after the first two-store path
@@ -386,9 +386,9 @@ Plans:
 
 - [x] 06-02-PLAN.md — Build deployable migration and dashboard images from source (wave 2)
 - [x] 06-03-PLAN.md — Render replay-safe KRaft topology and convergent topic bootstrap (wave 2)
-- [ ] 06-05-PLAN.md — Reject unsafe manifests and install private pinned operator tooling (wave 2)
+- [x] 06-05-PLAN.md — Reject unsafe manifests and install private pinned operator tooling (wave 2)
 
-**Wave 3** *(blocked on Wave 2 completion)*
+**Wave 3**
 
 - [ ] 06-04-PLAN.md — Deploy every service through base and kind Kustomize profiles (wave 3)
 - [ ] 06-08-PLAN.md — Reuse isolated bench lifecycle for the automated demo (wave 3)
@@ -420,7 +420,7 @@ Plans:
 | 3. Detection & Alert Pipeline | 21/21 | Complete    | 2026-10-21 |
 | 4. Query API & Analyst Dashboard | 26/26 | Complete | 2026-11-16 |
 | 5. Observability, Resilience & Scale | 28/28 | Complete | 2026-11-21 |
-| 6. Kubernetes, Hardening & Docs | 3/12 | In Progress | - |
+| 6. Kubernetes, Hardening & Docs | 4/12 | In Progress | - |
 
 ## Coverage
 
