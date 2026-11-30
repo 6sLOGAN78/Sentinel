@@ -59,8 +59,8 @@ class TestRemediation(unittest.TestCase):
             self.assertIsNotNone(locked_version)
             self.assertEqual(locked_version[1], "2026.10.18")
         with self.subTest(input="generator/requirements.txt certifi"):
-            requirements = (ROOT / "generator/requirements.txt").read_text()
-            match = re.search(r"(?m)^certifi==([^\s\\]+)((?:[^\S\n]*\\\n[^\n]+)*)", requirements)
+            requirements = (ROOT / "generator/requirements.txt").read_text().replace("\\\n", "")
+            match = re.search(r"(?m)^certifi==([^\s]+)([^\n]*)$", requirements)
             self.assertIsNotNone(match)
             self.assertEqual(match[1], "2026.10.18")
             self.assertEqual(
