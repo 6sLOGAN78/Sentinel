@@ -38,6 +38,7 @@ const (
 	eventWriterName = "event-writer"
 	alertWriterName = "alert-writer"
 	queryName       = "query-api"
+	queryOpsName    = "query-api-ops"
 	kafkaName       = "kafka"
 	pgMigrateName   = "pg-migrate"
 	webName         = "web"
@@ -56,7 +57,7 @@ func expectedResources() map[string][]string {
 		statefulKind: {kafkaName, "postgres", "clickhouse"},
 		jobKind:      {"topic-init", pgMigrateName, "ch-migrate"},
 		"Service": {
-			ingestName, detectorName, eventWriterName, alertWriterName, queryName, webName,
+			ingestName, detectorName, eventWriterName, alertWriterName, queryName, queryOpsName, webName,
 			kafkaName, "kafka-headless", "postgres", "clickhouse", "redis", "prometheus", "grafana", "jaeger",
 		},
 	}

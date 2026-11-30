@@ -129,7 +129,7 @@ func addPod(objects *strings.Builder, job bool, name, image, pull, more string) 
 }
 
 func addServices(objects *strings.Builder) {
-	names := "ingest detector event-writer alert-writer query-api web kafka kafka-headless " +
+	names := "ingest detector event-writer alert-writer query-api query-api-ops web kafka kafka-headless " +
 		"postgres clickhouse redis prometheus grafana jaeger"
 	for _, name := range strings.Fields(names) {
 		fmt.Fprintf(objects, "\n---\napiVersion: v1\nkind: Service\nmetadata: {name: %s, namespace: sentinel}\n", name)

@@ -1,0 +1,84 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: pg-migrate
+spec:
+  activeDeadlineSeconds: 300
+  backoffLimit: 6
+  template:
+    metadata:
+      labels: {app: pg-migrate}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: pg-migrate
+          image: sentinel-app:0000000000000000000000000000000000000000
+          imagePullPolicy: Never
+          command: ["/app/pgmigrate"]
+          envFrom:
+            - configMapRef: {name: sentinel-config}
+          env:
+            - name: SENTINEL_DATABASE.PASSWORD
+              valueFrom:
+                secretKeyRef: {name: sentinel-secrets, key: SENTINEL_POSTGRES_PASSWORD}
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {cpu: 500m, memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: temp, mountPath: /tmp}
+      volumes:
+        - name: temp
+          emptyDir: {sizeLimit: 32Mi}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ch-migrate
+spec:
+  activeDeadlineSeconds: 300
+  backoffLimit: 6
+  template:
+    metadata:
+      labels: {app: ch-migrate}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: ch-migrate
+          image: sentinel-app:0000000000000000000000000000000000000000
+          imagePullPolicy: Never
+          command: ["/app/chmigrate"]
+          args: [--addr, 'http://clickhouse:8123', --user, sentinel, --database, sentinel]
+          env:
+            - name: SENTINEL_CLICKHOUSE_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: sentinel-secrets, key: SENTINEL_CLICKHOUSE_PASSWORD}
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {cpu: 500m, memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: temp, mountPath: /tmp}
+      volumes:
+        - name: temp
+          emptyDir: {sizeLimit: 32Mi}

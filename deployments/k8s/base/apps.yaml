@@ -1,0 +1,374 @@
+# The lifecycle replaces the all-zero image tags with the checked-out Git SHA.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ingest
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: ingest}
+  template:
+    metadata:
+      labels: {app: ingest}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: ingest
+          image: sentinel-app:0000000000000000000000000000000000000000
+          imagePullPolicy: Never
+          command: ["/app/ingest"]
+          envFrom:
+            - configMapRef: {name: sentinel-config}
+          env:
+            - {name: SENTINEL_OPS.PORT, value: "9101"}
+            - {name: SENTINEL_SERVER.PORT, value: "8080"}
+            - name: SENTINEL_DATABASE.PASSWORD
+              valueFrom:
+                secretKeyRef: {name: sentinel-secrets, key: SENTINEL_POSTGRES_PASSWORD}
+          ports:
+            - {name: ops, containerPort: 9101}
+            - {name: http, containerPort: 8080}
+          startupProbe:
+            httpGet: {path: /healthz, port: ops}
+            periodSeconds: 3
+            failureThreshold: 40
+          readinessProbe:
+            httpGet: {path: /readyz, port: ops}
+            timeoutSeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: ops}
+            timeoutSeconds: 3
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {cpu: "1", memory: 384Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: temp, mountPath: /tmp}
+      volumes:
+        - name: temp
+          emptyDir: {sizeLimit: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ingest
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector: {app: ingest}
+  ports:
+    - {name: ops, port: 9101, targetPort: ops}
+    - {name: http, port: 8080, targetPort: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: detector
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: detector}
+  template:
+    metadata:
+      labels: {app: detector}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: detector
+          image: sentinel-app:0000000000000000000000000000000000000000
+          imagePullPolicy: Never
+          command: ["/app/detector"]
+          envFrom:
+            - configMapRef: {name: sentinel-config}
+          env:
+            - {name: SENTINEL_OPS.PORT, value: "9102"}
+            - name: SENTINEL_DATABASE.PASSWORD
+              valueFrom:
+                secretKeyRef: {name: sentinel-secrets, key: SENTINEL_POSTGRES_PASSWORD}
+          ports:
+            - {name: ops, containerPort: 9102}
+          startupProbe:
+            httpGet: {path: /healthz, port: ops}
+            periodSeconds: 3
+            failureThreshold: 40
+          readinessProbe:
+            httpGet: {path: /readyz, port: ops}
+            timeoutSeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: ops}
+            timeoutSeconds: 3
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {cpu: "1", memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: temp, mountPath: /tmp}
+      volumes:
+        - name: temp
+          emptyDir: {sizeLimit: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: detector
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector: {app: detector}
+  ports:
+    - {name: ops, port: 9102, targetPort: ops}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: event-writer
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: event-writer}
+  template:
+    metadata:
+      labels: {app: event-writer}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: event-writer
+          image: sentinel-app:0000000000000000000000000000000000000000
+          imagePullPolicy: Never
+          command: ["/app/event-writer"]
+          envFrom:
+            - configMapRef: {name: sentinel-config}
+          env:
+            - {name: SENTINEL_OPS.PORT, value: "9103"}
+            - name: SENTINEL_CLICKHOUSE.PASSWORD
+              valueFrom:
+                secretKeyRef: {name: sentinel-secrets, key: SENTINEL_CLICKHOUSE_PASSWORD}
+          ports:
+            - {name: ops, containerPort: 9103}
+          startupProbe:
+            httpGet: {path: /healthz, port: ops}
+            periodSeconds: 3
+            failureThreshold: 40
+          readinessProbe:
+            httpGet: {path: /readyz, port: ops}
+            timeoutSeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: ops}
+            timeoutSeconds: 3
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {cpu: "1", memory: 384Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: temp, mountPath: /tmp}
+      volumes:
+        - name: temp
+          emptyDir: {sizeLimit: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: event-writer
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector: {app: event-writer}
+  ports:
+    - {name: ops, port: 9103, targetPort: ops}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alert-writer
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: alert-writer}
+  template:
+    metadata:
+      labels: {app: alert-writer}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: alert-writer
+          image: sentinel-app:0000000000000000000000000000000000000000
+          imagePullPolicy: Never
+          command: ["/app/alert-writer"]
+          envFrom:
+            - configMapRef: {name: sentinel-config}
+          env:
+            - {name: SENTINEL_OPS.PORT, value: "9104"}
+            - name: SENTINEL_DATABASE.PASSWORD
+              valueFrom:
+                secretKeyRef: {name: sentinel-secrets, key: SENTINEL_POSTGRES_PASSWORD}
+            - name: SENTINEL_CLICKHOUSE.PASSWORD
+              valueFrom:
+                secretKeyRef: {name: sentinel-secrets, key: SENTINEL_CLICKHOUSE_PASSWORD}
+          ports:
+            - {name: ops, containerPort: 9104}
+          startupProbe:
+            httpGet: {path: /healthz, port: ops}
+            periodSeconds: 3
+            failureThreshold: 40
+          readinessProbe:
+            httpGet: {path: /readyz, port: ops}
+            timeoutSeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: ops}
+            timeoutSeconds: 3
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {cpu: "1", memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: temp, mountPath: /tmp}
+      volumes:
+        - name: temp
+          emptyDir: {sizeLimit: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alert-writer
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector: {app: alert-writer}
+  ports:
+    - {name: ops, port: 9104, targetPort: ops}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: query-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: query-api}
+  template:
+    metadata:
+      labels: {app: query-api}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: query-api
+          image: sentinel-app:0000000000000000000000000000000000000000
+          imagePullPolicy: Never
+          command: ["/app/query-api"]
+          envFrom:
+            - configMapRef: {name: sentinel-config}
+          env:
+            - {name: SENTINEL_OPS.PORT, value: "9105"}
+            - {name: SENTINEL_SERVER.PORT, value: "8081"}
+            - name: SENTINEL_DATABASE.PASSWORD
+              valueFrom:
+                secretKeyRef: {name: sentinel-secrets, key: SENTINEL_POSTGRES_PASSWORD}
+            - name: SENTINEL_CLICKHOUSE.PASSWORD
+              valueFrom:
+                secretKeyRef: {name: sentinel-secrets, key: SENTINEL_CLICKHOUSE_PASSWORD}
+            - name: SENTINEL_AUTH.JWT_SECRET
+              valueFrom:
+                secretKeyRef: {name: sentinel-secrets, key: SENTINEL_AUTH_JWT_SECRET}
+          ports:
+            - {name: ops, containerPort: 9105}
+            - {name: http, containerPort: 8081}
+          startupProbe:
+            httpGet: {path: /healthz, port: ops}
+            periodSeconds: 3
+            failureThreshold: 40
+          readinessProbe:
+            httpGet: {path: /readyz, port: ops}
+            timeoutSeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: ops}
+            timeoutSeconds: 3
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {cpu: "1", memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: temp, mountPath: /tmp}
+      volumes:
+        - name: temp
+          emptyDir: {sizeLimit: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: query-api-ops
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector: {app: query-api}
+  ports:
+    - {name: ops, port: 9105, targetPort: ops}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: query-api
+spec:
+  type: ClusterIP
+  selector: {app: query-api}
+  ports:
+    - {name: http, port: 8081, targetPort: http}

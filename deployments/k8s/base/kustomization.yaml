@@ -6,6 +6,9 @@ resources:
   - kafka.yaml
   - topic-init.yaml
   - datastores.yaml
+  - apps.yaml
+  - migrations.yaml
+  - web.yaml
 configMapGenerator:
   - name: kafka-topology
     envs: [kafka-topology.env]
