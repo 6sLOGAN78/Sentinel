@@ -31,6 +31,8 @@ class DockerContextTests(unittest.TestCase):
         self.assertLess(dockerfile.index("npm ci"), dockerfile.index("COPY web/ ./"))
         self.assertLess(dockerfile.index("COPY api/openapi.yaml"), dockerfile.index("npm run build"))
         self.assertIn("COPY --from=build --chown=101:101 /src/web/dist/", dockerfile)
+        for name in ("nginx.conf", "kubernetes.conf"):
+            self.assertIn(f"COPY --chmod=644 deployments/proxy/{name} ", dockerfile)
 
     def test_gateway_preserves_http_identity_and_streaming_contract(self) -> None:
         gateway = (ROOT / "deployments/proxy/kubernetes.conf").read_text(encoding="utf-8")
