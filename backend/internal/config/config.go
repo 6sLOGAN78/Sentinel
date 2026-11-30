@@ -107,6 +107,7 @@ const (
 	ServiceAlertWriter = "alert-writer"
 	ServiceQueryAPI    = "query-api"
 	ServiceDevJWT      = "dev-jwt"
+	ServicePGMigrate   = "pgmigrate"
 )
 
 // Config is the complete runtime configuration for a Sentinel binary.
@@ -435,6 +436,7 @@ func requiredSections() map[string][]string {
 		ServiceAlertWriter: {sectionKafka, sectionDatabase, sectionClickHouse, sectionWriter},
 		ServiceQueryAPI:    {sectionDatabase, sectionClickHouse, sectionRedis, sectionAuth, sectionStream},
 		ServiceDevJWT:      {sectionAuth},
+		ServicePGMigrate:   {sectionDatabase},
 	}
 }
 
@@ -690,7 +692,7 @@ func defaultOpsPort(service string) string {
 		return "9103"
 	case ServiceAlertWriter:
 		return "9104"
-	case ServiceQueryAPI, ServiceDevJWT:
+	case ServiceQueryAPI, ServiceDevJWT, ServicePGMigrate:
 		return "9105"
 	default:
 		return ""

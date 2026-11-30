@@ -16,12 +16,15 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     for service in ingest detector event-writer alert-writer query-api; do \
       go build -ldflags="-s -w" -o "/out/${service}" "./cmd/${service}" || exit 1; \
     done && \
-    go build -ldflags="-s -w" -o /out/healthprobe ./tools/healthprobe && \
+    for tool in healthprobe pgmigrate chmigrate; do \
+      go build -ldflags="-s -w" -o "/out/${tool}" "./tools/${tool}" || exit 1; \
+    done && \
     test ! -e /src/backend/.env
 
 FROM gcr.io/distroless/static:nonroot@sha256:e2e927ec666bae08560abb3c55d0659eceabb657f56b6782ab500a9fc7f555e3
 
 WORKDIR /app
 COPY --from=build --chown=65532:65532 /out/ /app/
+COPY --chown=65532:65532 config/rules.yaml /etc/sentinel/rules.yaml
 USER 65532:65532
 ENTRYPOINT ["/app/ingest"]
