@@ -97,7 +97,7 @@ def kube_argv(root: Path, run: str) -> list[str]:
     cluster = cluster_name(run)
     return [
         str(root / ".local/bin/kubectl"), "--kubeconfig", str(run_directory(root, run) / "kubeconfig"),
-        "--context", f"kind-{cluster}", "--request-timeout=15s",
+        "--context", f"kind-{cluster}",
     ]
 
 
