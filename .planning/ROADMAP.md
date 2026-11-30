@@ -375,8 +375,40 @@ Plans:
   4. README, `docs/architecture.md`, `docs/operations.md`, `docs/threat-model.md` and `docs/demo.md` match the implementation, and every performance claim links to a benchmark result file
   5. The spec §17 demo script completes end-to-end from a clean checkout
 
-**Plans**: TBD
-**Research flag**: Needs research. Kafka on K8s (plain StatefulSet vs Strimzi), kindest/node tag, ingress SSE annotations.
+**Plans**: 12 plans across 6 dependency waves
+
+Plans:
+**Wave 1**
+
+- [x] 06-01-PLAN.md — Upgrade owned dependencies before security gates (wave 1)
+
+**Wave 2**
+
+- [ ] 06-02-PLAN.md — Build deployable migration and dashboard images from source (wave 2)
+- [ ] 06-03-PLAN.md — Render replay-safe KRaft topology and convergent topic bootstrap (wave 2)
+- [ ] 06-05-PLAN.md — Reject unsafe manifests and install private pinned operator tooling (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 06-04-PLAN.md — Deploy every service through base and kind Kustomize profiles (wave 3)
+- [ ] 06-08-PLAN.md — Reuse isolated bench lifecycle for the automated demo (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
+- [ ] 06-06-PLAN.md — Operate an isolated kind deployment and prove event/alert/SSE delivery (wave 4)
+- [ ] 06-07-PLAN.md — Run fail-closed dependency and owned-image scan policy (wave 4)
+- [ ] 06-09-PLAN.md — Automate all nine spec demo steps with observable assertions (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+
+- [ ] 06-10-PLAN.md — Enforce guarded scan, manifests and real kind jobs in CI (wave 5)
+- [ ] 06-11-PLAN.md — Publish accurate deployment, security and recovery documentation (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+
+- [ ] 06-12-PLAN.md — Record local kind, clean-checkout demo and final-SHA hosted proof (wave 6)
+
+**Research flag**: Existing research reused; historical questions resolved from locked context amendments. Current pin confirmations and remaining pre-use digest checks are recorded in `06-PIN-EVIDENCE.md`.
 **Note**: DEP-03 is assigned here. The earlier CI skeleton is delivered under FND-02 and FND-05 in Phase 1.
 
 ## Progress
@@ -388,7 +420,7 @@ Plans:
 | 3. Detection & Alert Pipeline | 21/21 | Complete    | 2026-10-21 |
 | 4. Query API & Analyst Dashboard | 26/26 | Complete | 2026-11-16 |
 | 5. Observability, Resilience & Scale | 28/28 | Complete | 2026-11-21 |
-| 6. Kubernetes, Hardening & Docs | 0/TBD | Not started | - |
+| 6. Kubernetes, Hardening & Docs | 1/12 | In Progress | - |
 
 ## Coverage
 

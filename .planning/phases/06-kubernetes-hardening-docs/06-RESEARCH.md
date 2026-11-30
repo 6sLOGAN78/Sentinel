@@ -16,7 +16,7 @@ Phase 6 adds no product capability. It packages five Go binaries, the dashboard 
 
 The main risks are not in the Kubernetes YAML. They are listed below.
 
-1. **Hosted CI is currently not running.** Every job of the last three `main` runs failed in 1-2 s with the annotation "The job was not started because your account is locked due to a billing issue." (run 44810602855, 2026-11-20) [VERIFIED: gh api check-runs annotations]. DEP-03 ("CI is green") cannot be proven until the user resolves this.
+1. **Historical origin billing lock; hosted proof route RESOLVED 2026-12-01.** Every job of the last three researched `main` runs on origin failed in 1-2 s with the annotation "The job was not started because your account is locked due to a billing issue." (run 44810602855, 2026-11-20) [VERIFIED: gh api check-runs annotations]. Authoritative CONTEXT permits the existing `ci` mirror `chocopie247/Sentinel`; plans06-10/06-12 require all actual final-SHA hosted jobs there. Origin billing is not a blanket hosted-CI blocker, and no hosted success is assumed.
 2. **Every scanner fails on today's lockfiles and images** (run locally in this session, details in §Scanning):
    - govulncheck v1.10.0 reports 6 reachable vulns: Go stdlib go1.26.9 needs go1.26.11; brotli and klauspost/compress have fixes; 2 Echo v4.16.0 advisories have no fix.
    - `npm audit` reports 2 high: dev-only `undici` and `zod`, both with semver-compatible fixes.
@@ -74,7 +74,7 @@ The main risks are not in the Kubernetes YAML. They are listed below.
 |----|-------------|------------------|
 | DEP-01 | Kustomize manifests + kind overlay deploy all services with liveness/readiness probes, resource limits, secrets/config separation | §Kafka StatefulSet, §Data stores & migrations, §Secrets, §kind, §Probes/resources, Go policy checker (§Don't Hand-Roll) |
 | DEP-02 | K8s docs explain multi-broker replication (RF, min ISR); Prometheus/ClickHouse/Redis/Kafka not publicly exposed | §Kafka (RF 3 / minISR 2, failure table), §Exposure (ClusterIP-only + port-forward, no Ingress controller), policy checker rules |
-| DEP-03 | CI: Go/web/Python/schema checks (exist), dependency + secret scanning, bounded integration smoke, no `|| true` | §Scanning (tool pins, gate, current failures), §CI kind job, §Guards; blocker: billing lock |
+| DEP-03 | CI: Go/web/Python/schema checks (exist), dependency + secret scanning, bounded integration smoke, no `|| true` | §Scanning (tool pins, gate, historical failures), §CI kind job, §Guards; origin billing lock has authorized ci-mirror proof route per CONTEXT |
 | DEP-04 | README + architecture/operations/threat-model/demo docs match implementation (version matrix, ports, curl, dev creds, troubleshooting, limitations, bench reproduction) | §DEP-04 doc gap audit |
 | DEP-05 | Spec §17 demo completes end-to-end from a clean checkout | §Demo script mapping (9 steps → commands → assertions), clean-checkout constraints |
 </phase_requirements>
@@ -447,7 +447,7 @@ It needs unit tests in the repo's `testpackage` style with fixture YAML covering
 
 Not a rename or refactor phase; mostly greenfield packaging. There is one relevant state item.
 - **Stored data:** none changes. K8s PVCs are new and separate from Compose volumes.
-- **Live service config:** **GitHub Actions is blocked by an account billing lock** (all jobs "not started"). The user must fix this; it lives outside git.
+- **Live service config:** Historical origin `6sLOGAN78/Sentinel` runs were blocked by billing (all jobs "not started"). RESOLVED proof route 2026-12-01: CONTEXT authorizes the existing `ci` mirror `chocopie247/Sentinel`; plans06-10/06-12 still require actual all-job success at the final SHA. Origin billing remains external to git but need not be resolved for mirror proof.
 - **OS-registered state:** none.
 - **Secrets/env vars:** new private `.local/k8s/secrets.env` (ignored by `/.local/`); existing `.env` untouched.
 - **Build artifacts:** a toolchain bump to go1.26.11 changes the `golang:` build image digest and `go.mod` `toolchain` line. Bench images labelled with the old SHA are unaffected.
@@ -470,9 +470,9 @@ Not a rename or refactor phase; mostly greenfield packaging. There is one releva
 **What goes wrong:** Outside `local`/`test`, config validation demands Postgres `sslmode` verify-ca/verify-full and Redis TLS plus a password (`validateSSLMode`, `validateRedisSecurity` in `internal/config/config.go`). dev-jwt also refuses non-local modes. Setting `production` in K8s makes every service refuse to start against plaintext PG/Redis.
 **How to avoid:** Set `SENTINEL_PRIMARY.ENV=local` in the kind overlay. State plainly in the docs that the overlay is a local environment and that production needs TLS for PG, Redis and Kafka plus an external IdP, none of which this repo provisions. See Open Question 2 for what the base should carry.
 
-### Pitfall 5: Hosted CI cannot currently run
-**What goes wrong:** The GitHub account is locked for billing, and every job is "not started". DEP-03 and every CI-proof claim are blocked.
-**How to avoid:** The user must resolve the billing issue. Until then, plans should prove each new job locally where possible (`act` is not installed; run the steps manually) and mark hosted-green as pending.
+### Pitfall 5: Historical origin billing lock can be mistaken for a blanket CI blocker
+**What went wrong (research 2026-11-22):** Origin account billing prevented researched runs from starting. This observation does not establish that the authorized ci mirror is blocked.
+**RESOLVED 2026-12-01:** Use `chocopie247/Sentinel` per CONTEXT and plans06-10/06-12. Local step checks supplement, rather than satisfy, the required hosted final-SHA proof; inspect actual mirror status and keep hosted-green pending until every expected job succeeds.
 
 ### Pitfall 6: Kustomize cannot load files outside its root
 **What goes wrong:** `configMapGenerator` `files: [../../../config/rules.yaml]` fails under the default `LoadRestrictionsRootOnly`. `kubectl kustomize` has `--load-restrictor`, but `kubectl apply -k` has no such flag [CITED: kubernetes.io kubectl_kustomize reference; apply -k flag absence MEDIUM].
@@ -685,23 +685,31 @@ The kind overlay working set is ~2.0 GiB measured for workloads, plus the kind c
 | A9 | GitHub standard runner for public repos = 4 vCPU / 16 GiB | CI | kind + workloads might be tight on smaller runners |
 | A10 | Echo GO-2026-6875/6872 are not exploitable given `ExtractIPDirect` and no Echo proxy/RateLimiter use | Scanning | If affected, upgrade path (Echo v5) or code change needed |
 
-## Open Questions
+## Open Questions — RESOLVED
 
-1. **The CI billing lock** blocks DEP-03 entirely.
+**Resolution recorded 2026-12-01:** All six questions below are resolved by authoritative CONTEXT amendments and the named plans. Original question/recommendation text is retained as historical research from2026-11-22; it is not a new approval request and cannot override the resolution.
+
+1. **RESOLVED 2026-12-01 — CI proof uses the authorized mirror.** CONTEXT authorizes `ci` / `chocopie247/Sentinel`;06-10/06-12 require actual final-SHA all-job hosted success there. Origin billing does not block that route.
+   - Historical question: **The CI billing lock** blocks DEP-03 entirely.
    - What we know: all jobs since at least 2026-11-20 are "not started".
    - Recommendation: the user fixes billing before the CI plans finish. Plans prove jobs locally in the meantime.
-2. **What `SENTINEL_PRIMARY.ENV` the base should carry.**
+2. **RESOLVED 2026-12-01 — Non-production mode in both profiles (D-10).**06-04 sets `SENTINEL_PRIMARY.ENV=local` in base and kind;06-11 states production mode requires Postgres/Redis TLS, which this phase does not provide.
+   - Historical question: **What `SENTINEL_PRIMARY.ENV` the base should carry.**
    - What we know: `production` requires TLS for PG and Redis, which the base does not provision; `local` is honest only for kind.
    - Recommendation: set `local` in both, with the base documented as an "HA topology reference, not a production deployment". Alternatively, put `local` only in the overlay and leave the base without the key, if config tolerates a missing key (verify).
-3. **Whether to gate third-party infra images (Redis, PG, Kafka, ClickHouse) with Trivy.**
+3. **RESOLVED 2026-12-01 — Own fails, upstream reports (D-07a).**06-07/06-10 block high/critical findings in owned app/nginx images and dependencies, report upstream infra/observability findings and fail scanner/tool errors. No blanket ignores or automatic exception creation.
+   - Historical question: **Whether to gate third-party infra images (Redis, PG, Kafka, ClickHouse) with Trivy.**
    - What we know: Redis has 48 unfixed HIGH findings (Debian base). Postgres has 1 CRITICAL + 123 HIGH unfixed OS findings plus 26 in the upstream `gosu` binary. Kafka and ClickHouse were not scanned. Gating would need well over 100 allowlist entries that are renewed indefinitely and that we cannot fix.
    - Recommendation: **fail** on HIGH/CRITICAL for Sentinel-built images (app, web/nginx). **Report-only** for pinned upstream infra images, with the reason recorded in the scanning ADR. This needs user sign-off, since D-07 says "fail on high/critical".
-4. **govulncheck and pip-audit have no severity.**
+4. **RESOLVED 2026-12-01 — Severityless scanners fail on findings (D-07a).**06-07 blocks every reachable govulncheck finding and every pip-audit finding unless a specific dated justified scoped exception applies; package-only Go diagnostics remain visible. No further user confirmation is needed.
+   - Historical question: **govulncheck and pip-audit have no severity.**
    - Recommendation: any reachable or known finding fails unless allowlisted. This is stricter than D-07, so confirm with the user.
-5. **The demo stack's resource floor.**
+5. **RESOLVED 2026-12-01 — Isolated bench and fixed resource floors (D-12).**06-08/06-09/06-12 use bench with three detectors and Prometheus/Grafana/Jaeger, requiring at least6GiB MemAvailable/15GiB disk. Free only regenerable caches; if still short stop and ask the user to free memory. Protected stacks remain untouched; no lighter replacement or lowered floor.
+   - Historical question: **The demo stack's resource floor.**
    - What we know: the bench stack needs 6 GiB MemAvailable and 15 GiB disk, and the host frequently has less.
    - Recommendation: build on bench (the most reuse, and it is the real step-8 scenario). The user should confirm, or accept a lighter custom demo project.
-6. **Whether govulncheck should also scan `-tags=integration` and test code (`-test`).**
+6. **RESOLVED 2026-12-01 — Scan both default and integration-source reachability.**06-07 Task2 explicitly runs default and `-tags=integration` source scans under the same blocking D-07a policy, with06-10 CI guards enforcing both. The scan scope does not add `-test`; existing unit/race/integration suites remain required. Integration findings are not report-only.
+   - Historical question: **Whether govulncheck should also scan `-tags=integration` and test code (`-test`).**
    - Recommendation: default build only (shipped binaries), plus `-tags=integration` as report-only.
 
 ## Environment Availability
@@ -720,9 +728,9 @@ The kind overlay working set is ~2.0 GiB measured for workloads, plus the kind c
 | govulncheck / pip-audit | scans | via `go run` / `uvx` | v1.10.0 / 2.10.1 | — |
 | gh | CI inspection | ✓ | 2.98.0 | — |
 | Host resources | kind run | ⚠ | 16 CPU, 15.3 GiB RAM, MemAvailable ~4.0 GiB, ~14-16 GiB free disk | Free caches; run gate first |
-| GitHub Actions | DEP-03 | ✗ (billing lock) | — | **None. User action required** |
+| GitHub Actions | DEP-03 | Origin billing lock observed historically; ci-mirror proof route authorized | Actual final-SHA status must be checked | Existing `ci` mirror `chocopie247/Sentinel` per CONTEXT;06-10/06-12 require all hosted jobs green |
 
-**Missing with no fallback:** GitHub Actions execution (billing).
+**Missing with no fallback:** None established for hosted execution by the origin billing observation; use and verify the authorized ci mirror. Any actual auth/service/resource failure during execution remains an explicit blocker, never a waived proof gate.
 **Missing with fallback:** kind and kubectl (pinned install).
 
 ## Validation Architecture
@@ -758,7 +766,7 @@ The kind overlay working set is ~2.0 GiB measured for workloads, plus the kind c
 ### Sampling Rate
 - **Per task commit:** the quick run command, plus gofmt and golangci-lint on touched Go.
 - **Per wave merge:** `make test`, `make lint`, the k8scheck renders for both profiles, `scripts/check-pins.sh`, `scripts/check-adrs.sh`, and all `scripts/test_*.py`.
-- **Phase gate:** local kind proof (once), the clean-checkout `demo.sh` run, and hosted CI green including `kind`, `k8s-manifests` and `scan` (blocked on billing).
+- **Phase gate:** local kind proof (once), the clean-checkout `demo.sh` run, and all final-SHA hosted CI jobs green including `kind`, `k8s-manifests` and every `scan` group on the authorized ci mirror. Historical origin billing does not waive or preclude mirror proof.
 
 ### Wave 0 Gaps
 - [ ] `backend/tools/k8scheck/` + fixtures + tests

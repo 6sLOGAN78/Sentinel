@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v2.8.0
 milestone_name: milestone
-status: phase-complete
-last_updated: "2026-11-21T09:00:00Z"
+status: executing
+last_updated: "2026-11-30T19:35:00Z"
 progress:
   total_phases: 6
   completed_phases: 5
-  total_plans: 73
-  completed_plans: 71
-  percent: 50
+  total_plans: 125
+  completed_plans: 113
+  percent: 83
 ---
 
 # Project State
@@ -18,9 +18,22 @@ progress:
 
 See .planning/PROJECT.md, spec.md and .planning/ROADMAP.md.
 Core value: deterministic evidence-backed alerts and no loss of acknowledged events.
-Current focus: Phase 5 (Observability, Resilience & Scale). Phase 4 COMPLETE 2026-11-16 (re-verified passed 6/6, cdae189; hosted mirror run 43714363178 at 7b15a68 19/19 green).
+Current focus: Phase 6 (Kubernetes, Hardening & Docs). Wave 1 verified and committed. Phase 5 is complete per 05-VERIFICATION and the newer evidence below.
 
 ## Current Position
+
+Phase: 6 (Kubernetes, Hardening & Docs)
+Plan: 1 of 12 executed. Wave 2 is next.
+Status: Executing
+Last activity: 2026-12-01 — Verified and committed the approved dependency remediation in 06-01.
+
+- Research reused and six historical questions explicitly resolved from the later context amendments; primary pin rechecks documented in 06-PIN-EVIDENCE.md.
+- DEP-01..DEP-05 covered; all 13 locked decisions including D-07a mapped in 06-SOURCE-AUDIT.md. SDK decision gate passes 12/12 base IDs; amendment coverage independently reviewed.
+- 06-VALIDATION.md maps all 29 tasks. Wave 1 checks are recorded in 06-01-SUMMARY.md. Local kind, fresh-clone demo and final-SHA hosted CI remain pending.
+- Git is writable in this session. The approved immutable Go image and dependency pins were verified against their primary sources.
+- Post-planning gap tool checks all 73 project requirements against only this phase and reports the 68 prior-phase requirements as uncovered. The five Phase 6 DEP requirements are all covered; prior-phase requirements remain assigned to completed Phases 1–5. The scoped audit and independent checker found no Phase 6 gap.
+
+### Prior completion history
 
 > 2026-11-21: PHASE 5 COMPLETE (05-VERIFICATION status passed, 6/6, 13/13 requirements). All 28 plans have SUMMARYs (05-01..05-28 + 05-21a). First hosted run 44738994392 at 210330a failed only on the aggregate integration 32m timeout; user decision "Separate Phase 5 job" -> quick 261120-x5u f8b47ff (phase5 CI job: chaos + scale groups, 18 tests skipped in make test-integ, scripts/test_phase5_guards.py; no budget raised). Hosted run 44792806720 at f8b47ff: success 21/21 jobs. Watch: integration job 44m58s of its 45m cap (thin margin; trimming the aggregate is a recommended follow-up). ADR 0011 denominator fixed acf1e1d. ROADMAP Phase 5 28/28 Complete; REQUIREMENTS OBS-02..05, REL-01..04, BENCH-01..04, UI-05 Complete. Next: Phase 6 (Kubernetes, hardened CI, docs). Open follow-ups: 05-20 list (report.py per-publication label + unique first-detection delay, DetectionDecision replay flag, log-start-offset metric, sustained steady-window fresh-topic zeros, legacy-wedged-partition runbook), integration CI margin, Overview partial_coverage copy, TestDetectorCooldownOwners flake watch.
 > 2026-11-20: plan 05-20 COMPLETE (05-20-SUMMARY, Self-Check PASSED). Task 3 user reply "Approved"; Task 4 "R=1800, err=1%"; Task 5 "Yes, purge" (bench-down exit 0, bench-purge exit 0, nothing of sentinel-bench-20261120a remains; raws kept privately in the session scratchpad). Task 6: SentinelPinRetentionLow < 133098 = ceil(73.943224 x 1800) (sustained partition_rate_eps_max x R), below overload steady min 134793 (largest R 1822 s); fresh topics fire it for ~R s (operations.md note; log-start-offset metric is a follow-up). SentinelIngestErrorRate > 1% over 5m as policy (measured 0). ba882b1. ADR 0011 + benchmarks/README.md (numbers verbatim from 2026-11-20 results; 2026-11-19 marked superseded, unedited) ef8e1b6. Detection-delay p99 281.6 s = crash-replay publications (n=125 publications for 120 unique alerts); one unique alert late 38.424 s (ownership gap). Tests: check-observability PASS, drift 32 OK, phase4 guards 26 OK, check-adrs OK, bench 195 passed, make test exit 0. Follow-ups: report.py per-publication label + unique first-detection delay (+ SSE max); DetectionDecision already-existed flag; log-start-offset metric; 05-28 sustained steady pin window; legacy-wedged-partition runbook. Phase 5: all numbered plans have SUMMARYs; next is phase verification.
@@ -36,6 +49,8 @@ Current focus: Phase 5 (Observability, Resilience & Scale). Phase 4 COMPLETE 202
 > 2026-11-19: gap plan 05-28 DONE (RED c31c1c3, GREEN 88dcf82 + 3204b30; 05-28-SUMMARY). GAP-4 closed in the harness: after the kill the bench polls report.recovery_from_samples live, then (on recovery or the 600 s timeout) verify_bench_container + docker start of the killed id, restarted_ns strictly after the confirming sample, bounded 180 s rejoin (running/healthy + full coverage) -> restart.rejoined_ns or a limitation. Raw adds run.replicas_running{start,end} (report refuses replicas_degraded when start.detector < configured, every scenario), kafka.main_load, prometheus.pin_retention_margin_steady_min. Report: Exercised shed paths (429/503) + chaos-test sentence (TestChaosOverloadBounded, TestChaosKafkaBrokerRestart) when 503 = 0; threshold rows steady pin margin + partition_rate_eps_max (whole-run min relabelled). report.py --supersede / make bench SUPERSEDE=1 moves a same-date pair from another run id byte-for-byte to benchmarks/results/superseded/ (mechanism only; committed 2026-11-19 results untouched, 05-20 uses it). Bench tests 291 passed, selftest ok, ruff/format/mypy clean. Fixture-only, no live stack.
 > 2026-11-19: gap plan 05-27 DONE (RED 63241f9, GREEN dfc57ae; 05-27-SUMMARY). Bench recovery now requires full events-partition coverage (partitions_expected from kafka-get-offsets, partitions_reported per lag sample); report.py refuses recovery_coverage_unknown / recovery_coverage_baseline / api_non_2xx (sustained-restart). Re-running report.py on the 20261119a sustained raw now exits 1 (coverage unknown + /api/v1/events 150/150 non-2xx). Decision: LAG_QUERY stays topic-unrestricted (alert-writer drain); only the coverage query is events-topic scoped. report.recovery_from_samples + optional restart.restarted_ns ready for 05-28. Bench tests 259 passed, selftest ok, ruff/mypy clean.
 > 2026-11-19: gap plan 05-22 DONE (RED 5ea5d2d, GREEN 229693d; 05-22-SUMMARY). GAP-1 closed in code: ListEvents is now two-stage (raw candidate keys in key order capped at Limit+1 widening x4 to 20,000, argMin winners only for candidate event_ids, exact-prefix boundary; exhaustion -> ErrCandidateWindowExceeded 503, never a short page). 1M rows/tenant: first page 44-62 ms / 30.5 MB read, mid cursor 19-23 ms / 12.3 MB, old query 0.5-0.8 s idle / 135.0 MB. Page-by-page equal to the old whole-tenant dedupe (TestListEventsOracleEquivalence), colliding-ID tenant isolation tested. queryTimeout 5 s unchanged, no schema/API change, uniqueEventRowsSQL byte-identical for SummarizeEvents (05-23 owns it). ADR 0002 records the stage-2 retention/bloom scaling limit. TestPhase4Events not run (live stack off-limits). Pending: 05-20 bench re-run must show /api/v1/events non-2xx = 0.
+
+### Historical Phase 4 position (superseded by later completion evidence)
 
 Phase: 4 (Query API & Analyst Dashboard) — EXECUTING
 Plan: 04-14 executing after9-pathA1PASS0atab89caa and PLANsynchronization;13acceptedfeature14+UTC2/reviewsclean/rootgates. SeparateNEWdetectorholdunresolved.
