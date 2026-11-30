@@ -52,7 +52,7 @@ Plans:
 - [x] 01-09-PLAN.md — DedupeKey (golden and fuzz), alert schema and Go type
 - [x] 01-10-PLAN.md — Container test helpers, app lifecycle, five binaries, lifecycle integration tests
 
-**Wave 4** *(blocked on Wave 3 completion)*
+**Wave 4**
 
 - [x] 01-11-PLAN.md — OpenAPI 3.1 document, validation and drift tests, TS type generation
 - [x] 01-13-PLAN.md — Migration, DSN and Redis integration tests against real containers
@@ -194,7 +194,7 @@ Plans:
 - [x] 03-17-PLAN.md — Extract and prove native alert stores immediately after the first two-store path
 - [x] 03-18-PLAN.md — Make real PostgreSQL capability part of detector startup, shutdown and local worker readiness before cooldown activation
 
-**Wave 4** *(blocked on Wave 3 completion)*
+**Wave 4**
 
 - [x] 03-04-PLAN.md — Add request-flood and deny-spike alerts to the live detector
 - [x] 03-10-PLAN.md — Repair partial alert writes and quarantine conflicting immutable identities under concurrency
@@ -390,10 +390,10 @@ Plans:
 
 **Wave 3**
 
-- [ ] 06-04-PLAN.md — Deploy every service through base and kind Kustomize profiles (wave 3)
-- [ ] 06-08-PLAN.md — Reuse isolated bench lifecycle for the automated demo (wave 3)
+- [x] 06-04-PLAN.md — Deploy every service through base and kind Kustomize profiles (wave 3)
+- [x] 06-08-PLAN.md — Reuse isolated bench lifecycle for the automated demo (wave 3)
 
-**Wave 4** *(blocked on Wave 3 completion)*
+**Wave 4**
 
 - [ ] 06-06-PLAN.md — Operate an isolated kind deployment and prove event/alert/SSE delivery (wave 4)
 - [ ] 06-07-PLAN.md — Run fail-closed dependency and owned-image scan policy (wave 4)
@@ -420,7 +420,7 @@ Plans:
 | 3. Detection & Alert Pipeline | 21/21 | Complete    | 2026-10-21 |
 | 4. Query API & Analyst Dashboard | 26/26 | Complete | 2026-11-16 |
 | 5. Observability, Resilience & Scale | 28/28 | Complete | 2026-11-21 |
-| 6. Kubernetes, Hardening & Docs | 4/12 | In Progress | - |
+| 6. Kubernetes, Hardening & Docs | 6/12 | In Progress | - |
 
 ## Coverage
 

@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v2.8.0
 milestone_name: milestone
 status: executing
-last_updated: "2026-11-30T19:35:00Z"
+last_updated: "2026-11-30T20:03:05Z"
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 125
-  completed_plans: 116
+  completed_plans: 118
   percent: 83
 ---
 
@@ -18,14 +18,14 @@ progress:
 
 See .planning/PROJECT.md, spec.md and .planning/ROADMAP.md.
 Core value: deterministic evidence-backed alerts and no loss of acknowledged events.
-Current focus: Phase 6 (Kubernetes, Hardening & Docs). Waves 1–2 verified and committed. Phase 5 is complete per 05-VERIFICATION and the newer evidence below.
+Current focus: Phase 6 (Kubernetes, Hardening & Docs). Waves 1–3 verified and committed. Phase 5 is complete per 05-VERIFICATION and the newer evidence below.
 
 ## Current Position
 
 Phase: 6 (Kubernetes, Hardening & Docs)
-Plan: 4 of 12 executed. Wave 3 is next.
+Plan: 6 of 12 executed. Wave 4 is next.
 Status: Executing
-Last activity: 2026-12-01 — Verified and committed the manifest policy, private Secret helper and pinned tool installation.
+Last activity: 2026-12-01 — Both complete Kubernetes profiles passed Kustomize and policy. The isolated bench dashboard and private report options passed their guards.
 
 - Research reused and six historical questions explicitly resolved from the later context amendments; primary pin rechecks documented in 06-PIN-EVIDENCE.md.
 - DEP-01..DEP-05 covered; all 13 locked decisions including D-07a mapped in 06-SOURCE-AUDIT.md. SDK decision gate passes 12/12 base IDs; amendment coverage independently reviewed.
