@@ -54,6 +54,11 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--rate", type=int, default=400, help="sustained-restart events/s")
     run.add_argument("--keep-up", action="store_true", help="leave the stack running")
     run.add_argument(
+        "--results-dir",
+        type=Path,
+        help="write reports to a separate directory (default: benchmarks/results)",
+    )
+    run.add_argument(
         "--supersede",
         action="store_true",
         help="pass --supersede to report.py (set by SUPERSEDE=1)",
@@ -121,9 +126,11 @@ def _running_info(run_id: str, runner: stack.Runner) -> dict[str, Any] | None:
     }
 
 
-def _report_args(raw_path: Path, *, supersede: bool) -> list[str]:
-    """report.py arguments for a finished scenario (05-28: --supersede passthrough)."""
-    args = ["--raw", str(raw_path), "--out", str(RESULTS)]
+def _report_args(
+    raw_path: Path, *, supersede: bool, results_dir: Path | None = None
+) -> list[str]:
+    """report.py arguments for a finished scenario."""
+    args = ["--raw", str(raw_path), "--out", str(RESULTS if results_dir is None else results_dir)]
     return [*args, "--supersede"] if supersede else args
 
 
@@ -159,7 +166,9 @@ def _run_scenario(args: argparse.Namespace, dry_run: bool) -> int:
             print(json.dumps(error.details, indent=2, sort_keys=True), file=sys.stderr)
             return 1
         print(f"bench: raw data written to {result.raw_path}", file=sys.stderr)
-        code: int = report.main(_report_args(result.raw_path, supersede=args.supersede))
+        code: int = report.main(
+            _report_args(result.raw_path, supersede=args.supersede, results_dir=args.results_dir)
+        )
         return code
     finally:
         if args.keep_up:

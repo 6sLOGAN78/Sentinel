@@ -8,8 +8,8 @@ from pathlib import Path
 BENCH = Path(__file__).resolve().parents[2] / "bench"
 sys.path.insert(0, str(BENCH))
 
-import report  # noqa: E402
-import run  # noqa: E402
+import report  # type: ignore[import-not-found]  # noqa: E402
+import run  # type: ignore[import-not-found]  # noqa: E402
 
 RAW = Path(__file__).resolve().parent / "fixtures/bench_raw_reconciled.json"
 

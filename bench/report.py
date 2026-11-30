@@ -1755,7 +1755,10 @@ def _write_outputs(out: Path, files: Sequence[tuple[Path, str]]) -> int:
     if any(path.exists() for path, _ in files):
         print("report.py: refused: target report already exists", file=sys.stderr)
         return EXIT_EXISTS
-    out.mkdir(parents=True, exist_ok=True)
+    try:
+        out.mkdir(parents=True, exist_ok=True)
+    except OSError as error:
+        raise ReportError("cannot create report output directory") from error
     written: list[Path] = []
     try:
         for path, text in files:
