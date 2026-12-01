@@ -3,6 +3,7 @@
 package test_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"os"
@@ -46,28 +47,44 @@ func TestTopicRetentionOverridesReapply(t *testing.T) {
 	require.NoError(t, err, "resolve synthetic Compose configuration")
 	var cfg struct {
 		Services map[string]struct {
-			Command     []string          `json:"command"`
+			Entrypoint  []string          `json:"entrypoint"`
 			Environment map[string]string `json:"environment"`
+			Volumes     []struct {
+				Type     string `json:"type"`
+				Source   string `json:"source"`
+				Target   string `json:"target"`
+				ReadOnly bool   `json:"read_only"`
+			} `json:"volumes"`
 		} `json:"services"`
 	}
 	require.NoError(t, json.Unmarshal(resolved, &cfg))
 	init := cfg.Services["topic-init"]
-	require.Len(t, init.Command, 1)
-	// Compose config serializes shell dollars as $$; decode the same escaping
-	// Compose removes when creating the container, then adapt fixture networking.
-	program := strings.ReplaceAll(init.Command[0], "$$", "$")
-	program = strings.ReplaceAll(program, "kafka:9092", "localhost:9092")
+	require.Len(t, init.Volumes, 1)
+	mount := init.Volumes[0]
+	require.Equal(t, "bind", mount.Type)
+	require.True(t, mount.ReadOnly)
+	require.Equal(t, []string{"/bin/bash", mount.Target}, init.Entrypoint)
+	program, err := os.ReadFile(mount.Source)
+	require.NoError(t, err, "read the Compose-mounted topic initializer")
+	// The fixture runs the initializer inside its broker container, with no
+	// separate Compose DNS. All topic policy still comes from Compose.
+	require.NotEmpty(t, init.Environment["KAFKA_BOOTSTRAP_SERVERS"])
+	init.Environment["KAFKA_BOOTSTRAP_SERVERS"] = "localhost:9092"
 
 	runInit := func() {
 		t.Helper()
-		args := []string{"exec"}
+		args := []string{"exec", "-i"}
 		for _, name := range []string{
+			"KAFKA_BOOTSTRAP_SERVERS", "TOPIC_REPLICATION_FACTOR", "TOPIC_MIN_ISR",
 			"EVENTS_PARTITIONS", "ALERTS_PARTITIONS", "EVENTS_RETENTION_MS", "ALERTS_RETENTION_MS", "DLQ_RETENTION_MS",
 		} {
+			require.NotEmpty(t, init.Environment[name], name)
 			args = append(args, "-e", name+"="+init.Environment[name])
 		}
-		args = append(args, broker.GetContainerID(), "/bin/bash", "-c", program)
-		out, runErr := exec.CommandContext(ctx, "docker", args...).CombinedOutput()
+		args = append(args, broker.GetContainerID(), init.Entrypoint[0], "-s")
+		command := exec.CommandContext(ctx, "docker", args...)
+		command.Stdin = bytes.NewReader(program)
+		out, runErr := command.CombinedOutput()
 		require.NoError(t, runErr, "topic init: %s", out)
 	}
 	assertTopics := func() {
@@ -84,6 +101,8 @@ func TestTopicRetentionOverridesReapply(t *testing.T) {
 			require.Regexp(t, `PartitionCount:\s*`+topic.partitions+`\b`, string(out), topic.name)
 			require.Regexp(t, `retention\.ms=`+topic.retention+`(?:,|\s|$)`, string(out),
 				topic.name+" must use current retention")
+			require.Regexp(t, `ReplicationFactor:\s*`+init.Environment["TOPIC_REPLICATION_FACTOR"]+`\b`, string(out))
+			require.Regexp(t, `min\.insync\.replicas=`+init.Environment["TOPIC_MIN_ISR"]+`(?:,|\s|$)`, string(out))
 		}
 	}
 	runInit()
