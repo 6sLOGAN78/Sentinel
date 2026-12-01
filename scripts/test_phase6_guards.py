@@ -23,7 +23,7 @@ LEGACY = {
 }
 GROUPS = {"dependencies", "owned-images", "upstream-images"}
 GUARD_START = "      # Phase 6 guard registration\n"
-GUARD_END = "      # End Phase 6 guard registration\n"
+GUARD_END = "      # End Phase 6 guard registration"
 
 
 def jobs(source):
@@ -101,7 +101,7 @@ def validate(source):
         if not all(command in found for command in commands):
             raise AssertionError(f"required runnable command is missing from {name}")
     for pattern, filename in (
-        ("--tags=integration", "scripts/scan.py"), ("--require-hashes", "scripts/scan.py"),
+        ("-tags=integration", "scripts/scan.py"), ("--require-hashes", "scripts/scan.py"),
         ("--all-groups", "scripts/scan.py"), ("--include=dev", "scripts/scan.py"),
         ("--image-src", "scripts/scan.py"), ("wait_workloads", "scripts/k8s.py"),
         ("--dry-run=server", "scripts/k8s.py"), ("--validate=strict", "scripts/k8s.py"),
@@ -135,6 +135,6 @@ class Phase6Guards(unittest.TestCase):
         )
         for original, replacement in substitutions:
             with self.subTest(original=original):
-                self.assertIn(original, source)
+                self.assertTrue(original in source, f"missing mutation anchor {original}")
                 with self.assertRaises(AssertionError):
                     validate(source.replace(original, replacement, 1))

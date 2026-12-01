@@ -377,7 +377,27 @@ def verify(root, run, runner, repeat_bootstrap):
         os.close(fd)
 
 
-def down(root, run, runner):
+def diagnostics(root, run, runner):
+    if cluster_name(run) not in clusters(root, runner):
+        print("No owned kind cluster is available for diagnostics", flush=True)
+        return
+    fd = open_run_directory(root, run)
+    try:
+        _, kube = load_owner(root, run, fd, runner)
+        output = runner(
+            [*kube, "-n", NAMESPACE, "get", "pods",
+             "-o", "custom-columns=NAME:.metadata.name,PHASE:.status.phase,READY:.status.containerStatuses[*].ready"],
+            "read sanitized workload status",
+        )
+        print(output.decode().strip(), flush=True)
+    finally:
+        os.close(fd)
+
+
+def down(root, run, runner, if_present=False):
+    if if_present and cluster_name(run) not in clusters(root, runner):
+        print("No owned kind cluster remains", flush=True)
+        return
     fd = open_run_directory(root, run)
     try:
         cluster = cluster_name(run)
@@ -398,11 +418,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("check")
-    for command in ("up", "verify", "down"):
+    for command in ("up", "verify", "down", "diagnostics"):
         sub = commands.add_parser(command)
         sub.add_argument("--run", required=True)
         if command == "verify":
             sub.add_argument("--repeat-bootstrap", action="store_true")
+        if command == "down":
+            sub.add_argument("--if-present", action="store_true")
     args = parser.parse_args()
     try:
         runner = BoundedRunner(1700 if args.command in ("up", "verify") else 150)
@@ -412,8 +434,10 @@ def main():
             up(ROOT, args.run, runner)
         elif args.command == "verify":
             verify(ROOT, args.run, runner, args.repeat_bootstrap)
+        elif args.command == "diagnostics":
+            diagnostics(ROOT, args.run, runner)
         else:
-            down(ROOT, args.run, runner)
+            down(ROOT, args.run, runner, args.if_present)
     except K8sError as error:
         print(f"k8s: {error}", file=sys.stderr)
         return 1

@@ -114,6 +114,18 @@ jobs:
       - name: observability rules, dashboard and overlay guards
         working-directory: .
         run: bash scripts/check-observability.sh
+      # Phase 6 guard registration
+      - name: Phase 6 deployment, scanning and documentation guards
+        working-directory: .
+        run: |
+          set -euo pipefail
+          for test in test_phase6_guards.py test_remediation.py test_vuln_gate.py test_scan.py test_docs.py; do
+            test -f "scripts/$test"
+            python3 -B -m unittest discover -s scripts -p "$test"
+          done
+          python3 -B -m unittest discover -s scripts -p 'test_k8s*.py'
+          generator/.venv/bin/python -B -m unittest discover -s scripts -p 'test_demo*.py'
+      # End Phase 6 guard registration
 
   schema:
     runs-on: ubuntu-24.04
@@ -353,3 +365,63 @@ jobs:
       - name: tear down
         if: always()
         run: make dev-down
+
+  k8s-manifests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - run: bash scripts/install-k8s-tools.sh
+      - run: cd backend && go test ./tools/k8scheck/... -timeout 55s
+      - run: python3 -B scripts/k8s.py check
+
+  kind:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      KIND_RUN: ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+      - run: uv sync --project generator --locked
+      - run: bash scripts/install-k8s-tools.sh
+      - name: Build, load and roll out the complete owned kind profile
+        run: python3 -B scripts/k8s.py up --run "$KIND_RUN"
+      - name: Check both server-side schemas, bootstrap rerun and live event/alert/SSE delivery
+        run: python3 -B scripts/k8s.py verify --run "$KIND_RUN" --repeat-bootstrap
+      - name: Sanitized owned workload status
+        if: failure()
+        run: python3 -B scripts/k8s.py diagnostics --run "$KIND_RUN"
+      - name: Tear down only the owned kind deployment
+        if: always()
+        run: python3 -B scripts/k8s.py down --run "$KIND_RUN" --if-present
+
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [dependencies, owned-images, upstream-images]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+      - run: python3 -B scripts/scan.py --inventory
+      - run: python3 -B scripts/scan.py --group ${{ matrix.group }}

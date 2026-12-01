@@ -53,6 +53,15 @@ check_images() {
     check_compose_file "$file"
   done
   [ "$found" -ge 1 ] || fail "images: no compose files match $compose_glob"
+  local dockerfile
+  while IFS= read -r dockerfile; do
+    if grep -Ei '^#[[:space:]]*syntax[[:space:]]*=' "$dockerfile" |
+       grep -vEq '@sha256:[0-9a-f]{64}[[:space:]]*$'; then
+      fail "images: $dockerfile uses a mutable Dockerfile frontend"
+    fi
+  done < <(find deployments/docker -type f -name '*Dockerfile')
+  python3 -B scripts/scan.py --inventory >/dev/null ||
+    fail "images: deployment and build image inventory is incomplete or unpinned"
   pass "images pinned by digest, ports bound to 127.0.0.1 in $found compose file(s)"
 }
 
@@ -94,8 +103,8 @@ check_ci() {
   # shellcheck disable=SC2086
   if grep -n '[|][|] true' $wf; then fail "ci: forced-success idiom found in workflows"; fi
   # shellcheck disable=SC2086
-  if grep -hE '^[[:space:]-]*uses:' $wf | grep -vE 'uses:[[:space:]]*[^[:space:]]+@[^[:space:]]+'; then
-    fail "ci: uses: line without tag or SHA"
+  if grep -hE '^[[:space:]-]*uses:' $wf | grep -vE 'uses:[[:space:]]*[^[:space:]]+@[0-9a-f]{40}([[:space:]]|$)'; then
+    fail "ci: uses: line without a full immutable commit SHA"
   fi
   pass "ci workflows clean"
 }
