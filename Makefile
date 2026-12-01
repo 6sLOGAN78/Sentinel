@@ -17,9 +17,27 @@ PG_PORT ?= 15432
 CH_ADDR ?= http://127.0.0.1:18123
 
 .PHONY: help dev-up dev-down reset migrate test test-integ test-phase3 test-phase4 test-chaos lint seed seed-scenarios bench bench-up bench-down bench-purge run detector-recover-history
+.PHONY: k8s-tools k8s-check k8s-up k8s-smoke k8s-down
+
+k8s-up k8s-smoke k8s-down: export SENTINEL_K8S_RUN = $(value RUN)
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/'
+
+k8s-tools: ## Install and checksum-verify the pinned user-local Kubernetes tools
+	bash scripts/install-k8s-tools.sh
+
+k8s-check: ## Render and check both Kubernetes profiles without creating a cluster
+	python3 -B scripts/k8s.py check
+
+k8s-up: ## Start an isolated kind deployment (RUN required)
+	python3 -B scripts/k8s.py up --run "$${SENTINEL_K8S_RUN:?set RUN to a unique run ID}"
+
+k8s-smoke: ## Verify all workloads and event, alert and SSE delivery (RUN required)
+	python3 -B scripts/k8s.py verify --run "$${SENTINEL_K8S_RUN:?set RUN to the owned run ID}"
+
+k8s-down: ## Remove the owned kind cluster (RUN required)
+	python3 -B scripts/k8s.py down --run "$${SENTINEL_K8S_RUN:?set RUN to the owned run ID}"
 
 dev-up: ## Start infrastructure, migrate, and launch all five application services
 	@if [ ! -f .env ]; then cp .env.example .env && echo "created .env from .env.example"; fi
