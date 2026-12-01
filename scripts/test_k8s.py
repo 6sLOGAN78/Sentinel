@@ -56,6 +56,10 @@ class LifecycleTests(unittest.TestCase):
         record = [{"Id": digest, "Config": {"Labels": {"org.opencontainers.image.revision": sha}}}]
         runner = Mock(return_value=json.dumps(record).encode())
         self.assertEqual(k8s.image_ids(runner, f"sentinel-app:{sha}", sha), [digest])
+        manifest = "sha256:" + "a" * 64
+        record[0]["Descriptor"] = {"digest": manifest}
+        runner.return_value = json.dumps(record).encode()
+        self.assertEqual(k8s.image_ids(runner, f"sentinel-app:{sha}", sha), [digest, manifest])
         with self.assertRaisesRegex(K8sError, "image revision"):
             k8s.image_ids(runner, "sentinel-app:" + "c" * 40, "c" * 40)
 

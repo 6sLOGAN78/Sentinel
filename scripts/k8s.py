@@ -82,7 +82,8 @@ def image_ids(runner, image, sha):
         media, = json.loads(runner(["docker", "image", "inspect", image], "image inspection"))
         if media["Config"]["Labels"]["org.opencontainers.image.revision"] != sha:
             raise K8sError("image revision differs from the source SHA")
-        digests = {media["Id"]}
+        image_id = media["Id"]
+        digests = {image_id}
         digests.update(item.rpartition("@")[2] for item in (media.get("RepoDigests") or []))
         descriptor = (media.get("Descriptor") or {}).get("digest")
         if descriptor:
@@ -91,7 +92,8 @@ def image_ids(runner, image, sha):
             raise ValueError
     except (KeyError, TypeError, AttributeError, ValueError) as error:
         raise K8sError("invalid inspected image identity") from error
-    return sorted(digests)
+    # Owned scans resolve the Docker image ID. Pods can also report an OCI digest.
+    return [image_id, *sorted(digests - {image_id})]
 
 
 def build_images(root, runner, sha):
