@@ -133,12 +133,13 @@ describe("event investigation through the actual App", () => {
   });
   it("shows loading and then the exact empty state", async () => {
     let release!: (r: Response) => void;
-    await start(
+    const { requests } = await start(
       () =>
         new Promise((resolve) => {
           release = resolve;
         }),
     );
+    await waitFor(() => expect(requests).toHaveLength(1));
     expect(screen.getByText("Loading events…")).toBeTruthy();
     await act(async () =>
       release(Response.json({ items: [], next_cursor: null, has_more: false })),
@@ -916,12 +917,19 @@ describe("safe event detail dialog through actual App", () => {
   it("shows loading, honest dependency error and retry", async () => {
     let release!: (r: Response) => void;
     let first = true;
-    const { dialog } = await open(async () =>
+    const { dialog, requests } = await open(async () =>
       first
         ? new Promise((resolve) => {
             release = resolve;
           })
         : Response.json(event()),
+    );
+    await waitFor(() =>
+      expect(
+        requests.some(
+          (request) => new URL(request.url).pathname === `/api/v1/events/${id}`,
+        ),
+      ).toBe(true),
     );
     expect(within(dialog).getByText("Loading event details…")).toBeTruthy();
     await act(async () => release(new Response("", { status: 503 })));
