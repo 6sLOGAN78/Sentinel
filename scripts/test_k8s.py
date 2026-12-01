@@ -73,16 +73,22 @@ class LifecycleTests(unittest.TestCase):
         reference = "docker.io/library/sentinel-app@sha256:" + "b" * 64
         config = "sha256:" + "c" * 64
         node = "d" * 64
+        container = "f" * 64
         pod = {
             "spec": {"containers": [{"name": "app", "image": image}]},
-            "status": {"containerStatuses": [{"name": "app", "imageID": reference}]},
+            "status": {"containerStatuses": [{
+                "name": "app", "imageID": reference, "containerID": f"containerd://{container}",
+            }]},
         }
         pods = json.dumps({"items": [pod]}).encode()
         expected = {image: {"config_digest": config}}
-        runner = Mock(side_effect=[pods, json.dumps({"status": {"id": config}}).encode()])
+        status = {"id": container, "imageId": config, "imageRef": reference}
+        runner = Mock(side_effect=[pods, json.dumps({"status": status}).encode()])
         k8s.check_pod_images(["kubectl"], runner, expected, node)
-        self.assertEqual(runner.call_args.args[0], ["docker", "exec", node, "crictl", "inspecti", reference])
-        runner.side_effect = [pods, json.dumps({"status": {"id": "sha256:" + "e" * 64}}).encode()]
+        self.assertEqual(runner.call_args.args[0],
+                         ["docker", "exec", node, "crictl", "inspect", "--quiet", "--output", "json", container])
+        status["imageId"] = "sha256:" + "e" * 64
+        runner.side_effect = [pods, json.dumps({"status": status}).encode()]
         with self.assertRaisesRegex(K8sError, "image content differs"):
             k8s.check_pod_images(["kubectl"], runner, expected, node)
 

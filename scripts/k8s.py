@@ -250,7 +250,6 @@ def wait_workloads(kube, runner, expected):
 def check_pod_images(kube, runner, images, node):
     raw = runner([*kube, "-n", NAMESPACE, "get", "pods", "-o", "json"], "check loaded pod images")
     try:
-        resolved = {}
         seen = set()
         for pod in json.loads(raw)["items"]:
             declared = {container["name"]: container["image"] for container in pod["spec"]["containers"]}
@@ -263,16 +262,21 @@ def check_pod_images(kube, runner, images, node):
                 reference = container.get("imageID", "").removeprefix("containerd://")
                 if not re.fullmatch(r"(?:[a-z0-9./:_-]+@)?sha256:[0-9a-f]{64}", reference):
                     raise K8sError("pod did not report a content-addressed image")
-                if reference not in resolved:
-                    # Import can rewrite the manifest. Resolve the pod's actual immutable
-                    # reference to the image config ID, which also binds the layer diff IDs.
-                    reply = runner(
-                        ["docker", "exec", node, "crictl", "inspecti", reference],
-                        "resolve pod image in the owned container runtime",
+                config = images[image]["config_digest"]
+                if reference != config:
+                    # Some runtimes report a manifest reference for the pod. Inspect
+                    # the exact container to obtain the config ID used when it was created.
+                    prefix, _, container_id = container.get("containerID", "").partition("://")
+                    if prefix != "containerd" or not ID.fullmatch(container_id):
+                        raise K8sError("pod did not report its containerd container ID")
+                    result = runner(
+                        ["docker", "exec", node, "crictl", "inspect", "--quiet", "--output", "json", container_id],
+                        "inspect the pod container in the owned runtime",
                     )
-                    resolved[reference] = json.loads(reply)["status"]["id"]
-                if resolved[reference] != images[image]["config_digest"]:
-                    raise K8sError("pod image content differs from the checked-out source build")
+                    status = json.loads(result)["status"]
+                    if (status["id"] != container_id or reference not in (status.get("imageRef"), status.get("imageId"))
+                            or status.get("imageId") != config):
+                        raise K8sError("pod image content differs from the checked-out source build")
                 seen.add(image)
         if seen != images.keys():
             raise K8sError("no ready pod from one of the two owned images was observed")
@@ -397,9 +401,17 @@ def verify(root, run, runner, repeat_bootstrap):
                 wait_workloads(kube, runner, expected)
                 print("PASS: topic and migration Jobs converge when rerun", flush=True)
             check_pod_images(kube, runner, images, owner["node"])
-            output = runner([
-                "bash", root / "scripts/k8s-smoke.sh", "--context", f"kind-{cluster_name(run)}", "--run", run,
-            ], "event, alert and nginx SSE smoke", cwd=root, limit=610)
+            try:
+                output = runner([
+                    "bash", root / "scripts/k8s-smoke.sh", "--context", f"kind-{cluster_name(run)}", "--run", run,
+                ], "event, alert and nginx SSE smoke", cwd=root, limit=610)
+            except K8sError as error:
+                failure = error.__cause__
+                if isinstance(failure, subprocess.CalledProcessError):
+                    for line in (*failure.stdout.splitlines(), *failure.stderr.splitlines()):
+                        if re.fullmatch(rb"(?:PASS|k8s smoke): [a-zA-Z0-9 ,.-]{1,150}", line):
+                            print(line.decode(), flush=True)
+                raise
             print(output.decode().strip(), flush=True)
     finally:
         os.close(fd)
