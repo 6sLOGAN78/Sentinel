@@ -53,8 +53,8 @@ private. Plain rendered manifests contain Secret references and no values.
 
 To provision again for an owned run, use the stored private directory and
 `python3 -B scripts/k8s-secrets.py --context kind-sentinel-k8s-reviewer-01 --namespace sentinel --directory .local/k8s/reviewer-01`.
-The helper checks the expected context and refuses unsafe files or conflicting
-existing values. Keep credentials away from command arguments, YAML dumps,
+The helper checks the expected context, refuses unsafe files and respects
+Kubernetes server-side field ownership. Keep credentials away from command arguments, YAML dumps,
 logs and source control. See the [configuration and storage runbook](operations.md#kubernetes-runbook)
 before making changes to any retained deployment.
 
