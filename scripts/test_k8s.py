@@ -55,13 +55,18 @@ class LifecycleTests(unittest.TestCase):
         digest = "sha256:" + "b" * 64
         record = [{"Id": digest, "Config": {"Labels": {"org.opencontainers.image.revision": sha}}}]
         runner = Mock(return_value=json.dumps(record).encode())
-        self.assertEqual(k8s.image_ids(runner, f"sentinel-app:{sha}", sha), [digest])
+        self.assertEqual(k8s.image_evidence(runner, f"sentinel-app:{sha}", sha),
+                         {"docker_ids": [digest], "config_digest": digest})
         manifest = "sha256:" + "a" * 64
-        record[0]["Descriptor"] = {"digest": manifest}
+        record[0]["Id"] = manifest
+        record[0]["Descriptor"] = {"digest": manifest, "annotations": {"config.digest": digest}}
         runner.return_value = json.dumps(record).encode()
-        self.assertEqual(k8s.image_ids(runner, f"sentinel-app:{sha}", sha), [digest, manifest])
+        self.assertEqual(k8s.image_evidence(runner, f"sentinel-app:{sha}", sha),
+                         {"docker_ids": [manifest], "config_digest": digest})
+        with self.assertRaisesRegex(K8sError, "build receipt"):
+            k8s.image_evidence(runner, f"sentinel-app:{sha}", sha, "sha256:" + "f" * 64)
         with self.assertRaisesRegex(K8sError, "image revision"):
-            k8s.image_ids(runner, "sentinel-app:" + "c" * 40, "c" * 40)
+            k8s.image_evidence(runner, "sentinel-app:" + "c" * 40, "c" * 40)
 
     def test_imported_manifest_must_resolve_to_the_source_config_digest(self):
         image = "sentinel-app:" + "a" * 40

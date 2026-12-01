@@ -77,7 +77,7 @@ def source_sha(root, runner):
     return sha
 
 
-def image_ids(runner, image, sha):
+def image_evidence(runner, image, sha, build_config=None):
     try:
         media, = json.loads(runner(["docker", "image", "inspect", image], "image inspection"))
         if media["Config"]["Labels"]["org.opencontainers.image.revision"] != sha:
@@ -85,15 +85,23 @@ def image_ids(runner, image, sha):
         image_id = media["Id"]
         digests = {image_id}
         digests.update(item.rpartition("@")[2] for item in (media.get("RepoDigests") or []))
-        descriptor = (media.get("Descriptor") or {}).get("digest")
-        if descriptor:
-            digests.add(descriptor)
-        if not all(DIGEST.fullmatch(item) for item in digests):
+        descriptor = media.get("Descriptor") or {}
+        if manifest := descriptor.get("digest"):
+            digests.add(manifest)
+        # Classic Docker stores the config as Id. The containerd store uses a
+        # manifest or index Id and may publish the config in the descriptor.
+        config = (descriptor.get("annotations") or {}).get("config.digest")
+        if not descriptor:
+            config = image_id
+        if config and build_config and config != build_config:
+            raise K8sError("loaded image config differs from the build receipt")
+        config = config or build_config
+        if not config or not all(DIGEST.fullmatch(item) for item in (*digests, config)):
             raise ValueError
     except (KeyError, TypeError, AttributeError, ValueError) as error:
         raise K8sError("invalid inspected image identity") from error
-    # Owned scans resolve the Docker image ID. Pods can also report an OCI digest.
-    return [image_id, *sorted(digests - {image_id})]
+    # Keep the Docker ID first for scanners. The config digest is runtime-neutral.
+    return {"docker_ids": [image_id, *sorted(digests - {image_id})], "config_digest": config}
 
 
 def build_images(root, runner, sha):
@@ -108,13 +116,12 @@ def build_images(root, runner, sha):
                 "-f", root / "deployments/docker" / dockerfile, "-t", image, root,
             ], f"build {name}", cwd=root, limit=900)
             try:
-                config_digest = json.loads(receipt.read_text())["containerimage.config.digest"]
-                if not DIGEST.fullmatch(config_digest):
-                    raise ValueError
-            except (OSError, KeyError, TypeError, ValueError) as error:
-                raise K8sError("build did not return an immutable image config digest") from error
-            images[image] = {"docker_ids": image_ids(runner, image, sha), "config_digest": config_digest}
-            print(f"PASS: {image} image configuration {config_digest}", flush=True)
+                build_config = json.loads(receipt.read_text()).get("containerimage.config.digest")
+            except (OSError, AttributeError, ValueError) as error:
+                raise K8sError("build did not return readable image metadata") from error
+            evidence = image_evidence(runner, image, sha, build_config)
+            images[image] = evidence
+            print(f"PASS: {image} image configuration {evidence['config_digest']}", flush=True)
     return images
 
 
@@ -375,7 +382,7 @@ def verify(root, run, runner, repeat_bootstrap):
         if sha != owner.get("sha") or not isinstance(images, dict) or images.keys() != {f"{name}:{sha}" for name in IMAGE_BUILD}:
             raise K8sError("deployment was built from a different source revision")
         for image, evidence in images.items():
-            if not DIGEST.fullmatch(evidence["config_digest"]) or image_ids(runner, image, sha) != evidence["docker_ids"]:
+            if image_evidence(runner, image, sha, evidence["config_digest"]) != evidence:
                 raise K8sError("local built image identity changed after deployment")
         expected = set(json.loads(read_private(fd, "workloads.json")))
         if {item for item in expected if item.startswith("job/")} != JOBS:
