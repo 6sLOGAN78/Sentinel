@@ -3,7 +3,7 @@ phase: 06-kubernetes-hardening-docs
 reviewed: 2026-12-01
 depth: standard
 status: clean
-reviewed_head: 565c8d3cb4c7b4d5b23df61cb6a66f439b0b0d40
+reviewed_head: 9b48f18bbf603123e544e47a6df2dc7ea0e30542
 diff_base: dbfc90a86569b838ae9d13a0d53a160ccc60b2a6
 findings:
   critical: 0
@@ -47,8 +47,14 @@ points. The review ran inline.
   retention assertions. The integration package compiles and the stack
   fixtures pass. The corrected hosted integration job passed.
 
+- The clean-clone demo exposed a path argument passed to a text-only command
+  runner. The fix passes text arguments, and the test now uses the actual
+  runner with process creation stubbed. The final demo completed every step.
+- Two Events loading tests now wait for requests before resolving their
+  fixtures. The newly blocking cross-spawn advisory was remediated through
+  the existing lockfile entry. Web tests and the final dependency gate passed.
+
 ## Verification scope
 
-Both manifest policy renders, focused lifecycle and scanner tests, full
-local unit and lint suites, and all 26 hosted jobs have direct evidence. The runtime checklist in
-06-VALIDATION still requires the two local checks.
+Both render policies, all local runtime checks, the relevant unit and lint
+suites, and all 26 hosted jobs passed. See [verification](06-VERIFICATION.md).

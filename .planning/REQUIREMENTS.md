@@ -116,11 +116,11 @@
 
 ### Deployment and Docs (DEP)
 
-- [ ] **DEP-01**: Kubernetes manifests (Kustomize) with a kind/minikube overlay deploy all services with liveness/readiness probes, resource limits and secrets/config separation [FR-14]
-- [ ] **DEP-02**: The K8s docs explain multi-broker Kafka replication (RF, min ISR) and the services are not exposed publicly (Prometheus, ClickHouse, Redis, Kafka) [§6.3, §10]
-- [ ] **DEP-03**: GitHub Actions CI runs Go fmt/lint/vet/unit/race tests, frontend typecheck/lint/test/build, Python tests/lint, schema validation, dependency/secret scanning, and a bounded integration smoke suite against real dependencies, with no `|| true` [§15]
-- [ ] **DEP-04**: README, `docs/architecture.md`, `docs/operations.md`, `docs/threat-model.md` and `docs/demo.md` reflect the actual implementation, including version matrix, ports, curl examples, demo credentials (dev only), troubleshooting, limitations and benchmark reproduction [§16, §18]
-- [ ] **DEP-05**: The spec §17 demo script completes end-to-end from a clean checkout [§17, §18]
+- [x] **DEP-01**: Kubernetes manifests (Kustomize) with a kind/minikube overlay deploy all services with liveness/readiness probes, resource limits and secrets/config separation [FR-14]
+- [x] **DEP-02**: The K8s docs explain multi-broker Kafka replication (RF, min ISR) and the services are not exposed publicly (Prometheus, ClickHouse, Redis, Kafka) [§6.3, §10]
+- [x] **DEP-03**: GitHub Actions CI runs Go fmt/lint/vet/unit/race tests, frontend typecheck/lint/test/build, Python tests/lint, schema validation, dependency/secret scanning, and a bounded integration smoke suite against real dependencies, with no `|| true` [§15]
+- [x] **DEP-04**: README, `docs/architecture.md`, `docs/operations.md`, `docs/threat-model.md` and `docs/demo.md` reflect the actual implementation, including version matrix, ports, curl examples, demo credentials (dev only), troubleshooting, limitations and benchmark reproduction [§16, §18]
+- [x] **DEP-05**: The spec §17 demo script completes end-to-end from a clean checkout [§17, §18]
 
 ## v2 Requirements
 
@@ -227,11 +227,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | BENCH-03 | Phase 5 | Complete |
 | BENCH-04 | Phase 5 | Complete |
 | UI-05 | Phase 5 | Complete |
-| DEP-01 | Phase 6 | Pending |
-| DEP-02 | Phase 6 | Pending |
-| DEP-03 | Phase 6 | Pending |
-| DEP-04 | Phase 6 | Pending |
-| DEP-05 | Phase 6 | Pending |
+| DEP-01 | Phase 6 | Complete |
+| DEP-02 | Phase 6 | Complete |
+| DEP-03 | Phase 6 | Complete |
+| DEP-04 | Phase 6 | Complete |
+| DEP-05 | Phase 6 | Complete |
 
 **Coverage:**
 - v1 requirements: 73 total

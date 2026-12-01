@@ -13,7 +13,7 @@ Sentinel is built as vertical slices following spec §14. Each phase leaves the 
 - [x] **Phase 3: Detection & Alert Pipeline** - 21/21 numbered plans; replacement CI39613182464 all10jobs and final59/59verification passed (completed 2026-10-21)
 - [x] **Phase 4: Query API & Analyst Dashboard** - Auth/RBAC, tenant-scoped REST, triage workflow, SSE live alerts, React pages
 - [x] **Phase 5: Observability, Resilience & Scale** - Metrics, tracing, Grafana, failure suites, overload behavior, benchmark report
-- [ ] **Phase 6: Kubernetes, Hardening & Docs** - Kustomize manifests, hardened CI, threat model, docs, end-to-end demo
+- [x] **Phase 6: Kubernetes, Hardening & Docs** - Kustomize manifests, hardened CI, threat model, docs, end-to-end demo (completed 2026-12-01)
 
 ## Phase Details
 
@@ -203,7 +203,7 @@ Plans:
 
 - [x] 03-05-PLAN.md — Freeze evidence and first-threshold candidate source/clock for durable cross-window decisions
 
-**Wave 6** *(blocked on Wave 5 completion)*
+**Wave 6**
 
 - [x] 03-19-PLAN.md — Deliver actual cross-window alert cooldown through durable PG decisions on the existing events→alerts path
 
@@ -404,9 +404,9 @@ Plans:
 - [x] 06-10-PLAN.md — Enforce guarded scan, manifests and real kind jobs in CI (wave 5)
 - [x] 06-11-PLAN.md — Publish accurate deployment, security and recovery documentation (wave 5)
 
-**Wave 6** *(blocked on Wave 5 completion)*
+**Wave 6**
 
-- [ ] 06-12-PLAN.md — Record local kind, clean-checkout demo and final-SHA hosted proof (wave 6)
+- [x] 06-12-PLAN.md — Record local kind, clean-checkout demo and final-SHA hosted proof (wave 6)
 
 **Research flag**: Existing research reused; historical questions resolved from locked context amendments. Current pin confirmations and remaining pre-use digest checks are recorded in `06-PIN-EVIDENCE.md`.
 **Note**: DEP-03 is assigned here. The earlier CI skeleton is delivered under FND-02 and FND-05 in Phase 1.
@@ -420,7 +420,7 @@ Plans:
 | 3. Detection & Alert Pipeline | 21/21 | Complete    | 2026-10-21 |
 | 4. Query API & Analyst Dashboard | 26/26 | Complete | 2026-11-16 |
 | 5. Observability, Resilience & Scale | 28/28 | Complete | 2026-11-21 |
-| 6. Kubernetes, Hardening & Docs | 7/12 | In Progress | - |
+| 6. Kubernetes, Hardening & Docs | 12/12 | Complete    | 2026-12-01 |
 
 ## Coverage
 

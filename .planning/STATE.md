@@ -2,14 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.8.0
 milestone_name: milestone
-status: executing
-last_updated: "2026-12-01T07:10:58Z"
+status: milestone_complete
+last_updated: 2026-12-01T12:56:35.234Z
 progress:
   total_phases: 6
-  completed_phases: 5
+  completed_phases: 6
   total_plans: 125
-  completed_plans: 123
-  percent: 83
+  completed_plans: 124
+  percent: 100
+stopped_at: Milestone complete (Phase 6 was final phase)
 ---
 
 # Project State
@@ -18,18 +19,18 @@ progress:
 
 See .planning/PROJECT.md, spec.md and .planning/ROADMAP.md.
 Core value: deterministic evidence-backed alerts and no loss of acknowledged events.
-Current focus: Phase 6 (Kubernetes, Hardening & Docs). Eleven plans implemented and checked. The final runtime evidence gate remains open. Phase 5 is complete per 05-VERIFICATION and the newer evidence below.
+Current focus: Phase 6 (Kubernetes, Hardening & Docs) is complete. All 12 plans and all five deployment requirements passed verification.
 
 ## Current Position
 
 Phase: 6 (Kubernetes, Hardening & Docs)
-Plan: 11 of 12 executed. Plan 06-12 awaits the local kind and clean-clone demo runs.
-Status: Executing
-Last activity: 2026-12-01 — All 26 hosted jobs passed at 565c8d3. Both local resource gates refused startup at 7.04 GiB free.
+Plan: 12 of 12 executed
+Status: Milestone complete
+Last activity: 2026-12-01 — Local kind, the nine-step clean-clone demo and all 26 hosted jobs passed at 9b48f18.
 
 - Research reused and six historical questions explicitly resolved from the later context amendments; primary pin rechecks documented in 06-PIN-EVIDENCE.md.
 - DEP-01..DEP-05 covered; all 13 locked decisions including D-07a mapped in 06-SOURCE-AUDIT.md. SDK decision gate passes 12/12 base IDs; amendment coverage independently reviewed.
-- 06-VALIDATION.md maps all 29 tasks. Implementation checks are recorded in 06-01 through 06-11 summaries. Local kind and fresh-clone demo are blocked by disk space. See 06-EXECUTION-STATUS.md.
+- 06-VALIDATION.md maps all 29 tasks. Implementation and runtime checks are recorded in 06-01 through 06-12 summaries. See 06-VERIFICATION.md.
 - Git is writable in this session. The approved immutable Go image and dependency pins were verified against their primary sources.
 - Post-planning gap tool checks all 73 project requirements against only this phase and reports the 68 prior-phase requirements as uncovered. The five Phase 6 DEP requirements are all covered; prior-phase requirements remain assigned to completed Phases 1–5. The scoped audit and independent checker found no Phase 6 gap.
 

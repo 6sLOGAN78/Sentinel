@@ -1,7 +1,7 @@
 ---
 phase: 06
 slug: kubernetes-hardening-docs
-status: blocked
+status: complete
 nyquist_compliant: true
 wave_0_complete: true
 created: 2026-12-01
@@ -59,8 +59,8 @@ Every task below has an exact command. New test files are created with their own
 | 06-11-1 | 06-11 | 5 | DEP-02, DEP-04 | T06-11-1/2/3/SC | focused + negative | `python3 -B -m unittest discover -s scripts -p test_docs.py` | introduced in same/prior task | passed |
 | 06-11-2 | 06-11 | 5 | DEP-02, DEP-04 | T06-11-1/2/3/SC | focused + negative | `python3 -B -m unittest discover -s scripts -p test_docs.py && bash scripts/check-adrs.sh` | introduced in same/prior task | passed |
 | 06-11-3 | 06-11 | 5 | DEP-02, DEP-04 | T06-11-1/2/3/SC | focused + negative | `python3 -B -m unittest discover -s scripts -p test_docs.py && bash scripts/check-adrs.sh` | introduced in same/prior task | passed |
-| 06-12-1 | 06-12 | 6 | DEP-01, DEP-02, DEP-03, DEP-04, DEP-05 | T06-12-1/2/3/SC | runtime/hosted | `python3 scripts/k8s.py check && timeout 1800s python3 scripts/k8s.py up --run phase6-proof && timeout 1800s python3 scripts/k8s.py verify --run phase6-proof && timeout 180s python3 scripts/k8s.py down --run phase6-proof` | prior-plan scripts | blocked by disk |
-| 06-12-2 | 06-12 | 6 | DEP-01, DEP-02, DEP-03, DEP-04, DEP-05 | T06-12-1/2/3/SC | runtime/hosted | `timeout 2700s bash scripts/demo.sh --run phase6-clean-proof` | prior-plan scripts | blocked by disk |
+| 06-12-1 | 06-12 | 6 | DEP-01, DEP-02, DEP-03, DEP-04, DEP-05 | T06-12-1/2/3/SC | runtime/hosted | `python3 scripts/k8s.py check && timeout 1800s python3 scripts/k8s.py up --run phase6-proof && timeout 1800s python3 scripts/k8s.py verify --run phase6-proof && timeout 180s python3 scripts/k8s.py down --run phase6-proof` | prior-plan scripts | passed |
+| 06-12-2 | 06-12 | 6 | DEP-01, DEP-02, DEP-03, DEP-04, DEP-05 | T06-12-1/2/3/SC | runtime/hosted | `timeout 2700s bash scripts/demo.sh --run phase6-clean-proof` | prior-plan scripts | passed |
 | 06-12-3 | 06-12 | 6 | DEP-01, DEP-02, DEP-03, DEP-04, DEP-05 | T06-12-1/2/3/SC | runtime/hosted | `gh run list -R chocopie247/Sentinel --workflow ci.yml --limit 5 --json databaseId,headSha,status,conclusion,url && git rev-parse HEAD` | prior-plan scripts | passed |
 
 ## Wave 0 Requirements
@@ -85,13 +85,12 @@ Only regenerable caches may be freed. Never prune shared Docker state or touch s
 
 ## Validation Sign-Off
 
-- [ ] Final tasks have concrete automated verification or explicit earlier test-infrastructure dependencies.
-- [ ] Sampling continuity and fast feedback checked.
-- [ ] Both render profiles, negative policy fixtures, scanner semantics and demo safety covered.
-- [ ] No watch-mode flags or unbounded runtime waits.
-- [ ] Every DEP requirement and locked D decision mapped to a plan.
-- [ ] nyquist_compliant set true only after the final plan check.
+- [x] Final tasks have concrete automated verification or explicit earlier test-infrastructure dependencies.
+- [x] Sampling continuity and fast feedback checked.
+- [x] Both render profiles, negative policy fixtures, scanner semantics and demo safety covered.
+- [x] No watch-mode flags or unbounded runtime waits.
+- [x] Every DEP requirement and locked D decision mapped to a plan.
+- [x] nyquist_compliant set true only after the final plan check.
 
-The fast checks and owning task infrastructure are implemented and passed.
-All 26 hosted jobs passed. See [execution status](06-EXECUTION-STATUS.md) for the remaining local proofs. Phase sign-off
-requires all three runtime checks at the final source revision.
+All task checks, both local runs and the final-source hosted CI passed.
+The [execution status](06-EXECUTION-STATUS.md) links the exact receipts.
