@@ -337,7 +337,7 @@ its Kubernetes, vulnerability scan and existing test results.
 | [`security/`](security/README.md) | Scanner inventory and vulnerability exception policy data |
 | [`testdata/`](testdata/README.md) | Versioned synthetic detection fixtures |
 | [`docs/`](docs/README.md) | Architecture, operations, design decisions, and screenshots |
-| [`.github/`](.github/README.md) | GitHub Actions entry point |
+| [`.github/`](.github/workflows/README.md) | GitHub Actions entry point |
 | [`.planning/`](.planning/README.md) | Roadmap, requirements, and phase verification records |
 
 ## Documentation
