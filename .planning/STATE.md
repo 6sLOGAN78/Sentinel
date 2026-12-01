@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v2.8.0
 milestone_name: milestone
 status: executing
-last_updated: "2026-12-01T02:13:37Z"
+last_updated: "2026-12-01T03:05:03Z"
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 125
-  completed_plans: 124
+  completed_plans: 123
   percent: 83
 ---
 
@@ -25,11 +25,11 @@ Current focus: Phase 6 (Kubernetes, Hardening & Docs). Eleven plans implemented 
 Phase: 6 (Kubernetes, Hardening & Docs)
 Plan: 11 of 12 executed. Plan 06-12 awaits final-source runtime evidence.
 Status: Executing
-Last activity: 2026-12-01 — Completed Kubernetes, scan, demo and documentation implementation and local checks.
+Last activity: 2026-12-01 — The hosted kind job passed rollout, repeat bootstrap, event and SSE checks. The full final-source gate remains open.
 
 - Research reused and six historical questions explicitly resolved from the later context amendments; primary pin rechecks documented in 06-PIN-EVIDENCE.md.
 - DEP-01..DEP-05 covered; all 13 locked decisions including D-07a mapped in 06-SOURCE-AUDIT.md. SDK decision gate passes 12/12 base IDs; amendment coverage independently reviewed.
-- 06-VALIDATION.md maps all 29 tasks. Wave 1 checks are recorded in 06-01-SUMMARY.md. Local kind, fresh-clone demo and final-SHA hosted CI remain pending.
+- 06-VALIDATION.md maps all 29 tasks. Implementation checks are recorded in 06-01 through 06-11 summaries. Local kind, fresh-clone demo and final-SHA hosted CI remain pending.
 - Git is writable in this session. The approved immutable Go image and dependency pins were verified against their primary sources.
 - Post-planning gap tool checks all 73 project requirements against only this phase and reports the 68 prior-phase requirements as uncovered. The five Phase 6 DEP requirements are all covered; prior-phase requirements remain assigned to completed Phases 1–5. The scoped audit and independent checker found no Phase 6 gap.
 

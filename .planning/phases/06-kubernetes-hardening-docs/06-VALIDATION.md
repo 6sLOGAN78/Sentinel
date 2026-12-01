@@ -3,7 +3,7 @@ phase: 06
 slug: kubernetes-hardening-docs
 status: planned
 nyquist_compliant: true
-wave_0_complete: false
+wave_0_complete: true
 created: 2026-12-01
 ---
 
@@ -92,4 +92,6 @@ Only regenerable caches may be freed. Never prune shared Docker state or touch s
 - [ ] Every DEP requirement and locked D decision mapped to a plan.
 - [ ] nyquist_compliant set true only after the final plan check.
 
-Planning coverage sign-off: every task has automated feedback, all requirements/decisions and HIGH-threat mitigations have planned negative/runtime checks, with no three consecutive tasks lacking feedback. `nyquist_compliant: true` describes planned coverage only; `wave_0_complete: false` remains until implementation creates and runs infrastructure. All execution evidence remains pending. External checker approval is pending.
+The fast checks and owning task infrastructure are implemented and passed.
+Use the runtime task rows for live and hosted verification. Phase sign-off
+requires all three runtime checks at the final source revision.
