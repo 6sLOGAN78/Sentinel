@@ -15,3 +15,6 @@
 # Historical event-detail test-policy prose, independently classified in
 # 04-07-SCAN-A2-CHECK.md. This exact historical fingerprint only.
 5c0454cab0d0eca0ba6541e8a98082275a971571:.planning/phases/04-query-api-analyst-dashboard/04-07-PLAN.md:generic-api-key:63
+# Phase 6 guard fixture for the unchanged secrets job. The value is the SHA-256
+# of the public workflow job body at dbfc90a, after stripping blank/comment lines.
+46363cdaf8bc8d2fa6db0ed5ff59dc8dfac49b52:scripts/test_phase6_guards.py:generic-api-key:16
