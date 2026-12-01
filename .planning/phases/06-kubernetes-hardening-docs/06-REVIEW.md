@@ -3,7 +3,7 @@ phase: 06-kubernetes-hardening-docs
 reviewed: 2026-12-01
 depth: standard
 status: clean
-reviewed_head: f57c847e3c9ba7626641bb8fd5800d134f7ff3d2
+reviewed_head: 565c8d3cb4c7b4d5b23df61cb6a66f439b0b0d40
 diff_base: dbfc90a86569b838ae9d13a0d53a160ccc60b2a6
 findings:
   critical: 0
@@ -33,9 +33,22 @@ points. The review ran inline.
   The regression fixture failed on the missing context and passed after
   `f57c847` inherited the same scoped Docker and Go environment.
 
+- A later hosted smoke run read a delivered alert before the event writer
+  had stored its sample rows. The smoke and demo now retry only when the
+  response accounts for all expected IDs and explicitly reports some as
+  missing. Unexpected IDs, duplicates, other tenants and wrong alert payloads
+  fail immediately. The regression fixture passed, and the
+  [kind job at the smoke correction](https://github.com/chocopie247/Sentinel/actions/runs/46567032231/job/142368683874)
+  verified the four alerts and their complete evidence.
+
+- The retained integration test expected an inline topic-init command.
+  The updated fixture runs the actual read-only Compose script inside its
+  dedicated Kafka broker, keeping initial, overridden and repeated
+  retention assertions. The integration package compiles and the stack
+  fixtures pass. The corrected hosted integration job passed.
+
 ## Verification scope
 
 Both manifest policy renders, focused lifecycle and scanner tests, full
-local unit and lint suites, all three hosted scan groups and the earlier
-hosted kind job have direct evidence. The runtime checklist in 06-VALIDATION
-still requires checks on the final source SHA and this host.
+local unit and lint suites, and all 26 hosted jobs have direct evidence. The runtime checklist in
+06-VALIDATION still requires the two local checks.
