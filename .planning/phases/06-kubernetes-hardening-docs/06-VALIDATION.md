@@ -45,9 +45,9 @@ Every task below has an exact command. New test files are created with their own
 | 06-04-3 | 06-04 | 3 | DEP-01, DEP-02 | T06-04-1/2/3/SC | focused + negative | `bash scripts/check-pins.sh && python3 -B -m unittest discover -s scripts -p test_observability_config.py` | introduced in same/prior task | passed |
 | 06-05-1 | 06-05 | 2 | DEP-01, DEP-02 | T06-05-1/2/3/SC | focused + negative | `cd backend && go test ./tools/k8scheck/... -timeout 55s` | introduced in same/prior task | passed |
 | 06-05-2 | 06-05 | 2 | DEP-01, DEP-02 | T06-05-1/2/3/SC | focused + negative | `python3 -B -m unittest discover -s scripts -p 'test_k8s_*.py'` | introduced in same/prior task | passed |
-| 06-06-1 | 06-06 | 4 | DEP-01, DEP-02 | T06-06-1/2/3/SC | focused + negative | `python3 -B -m unittest discover -s scripts -p test_k8s.py` | introduced in same/prior task | pending |
-| 06-06-2 | 06-06 | 4 | DEP-01, DEP-02 | T06-06-1/2/3/SC | focused + negative | `python3 -B -m unittest discover -s scripts -p test_k8s_smoke.py && bash -n scripts/k8s-smoke.sh` | introduced in same/prior task | pending |
-| 06-06-3 | 06-06 | 4 | DEP-01, DEP-02 | T06-06-1/2/3/SC | focused + negative | `python3 -B -m unittest discover -s scripts -p 'test_k8s*.py' && python3 scripts/k8s.py check` | introduced in same/prior task | pending |
+| 06-06-1 | 06-06 | 4 | DEP-01, DEP-02 | T06-06-1/2/3/SC | focused + negative | `python3 -B -m unittest discover -s scripts -p test_k8s.py` | introduced in same/prior task | passed |
+| 06-06-2 | 06-06 | 4 | DEP-01, DEP-02 | T06-06-1/2/3/SC | focused + negative | `python3 -B -m unittest discover -s scripts -p test_k8s_smoke.py && bash -n scripts/k8s-smoke.sh` | introduced in same/prior task | passed |
+| 06-06-3 | 06-06 | 4 | DEP-01, DEP-02 | T06-06-1/2/3/SC | focused + negative | `python3 -B -m unittest discover -s scripts -p 'test_k8s*.py' && python3 scripts/k8s.py check` | introduced in same/prior task | passed |
 | 06-07-1 | 06-07 | 4 | DEP-03 | T06-07-1/2/3/SC | focused + negative | `python3 -B -m unittest discover -s scripts -p test_vuln_gate.py` | introduced in same/prior task | pending |
 | 06-07-2 | 06-07 | 4 | DEP-03 | T06-07-1/2/3/SC | focused + negative | `python3 -B -m unittest discover -s scripts -p test_scan.py && python3 scripts/scan.py --inventory` | introduced in same/prior task | pending |
 | 06-08-1 | 06-08 | 3 | DEP-05 | T06-08-1/2/3/SC | focused + negative | `cd generator && uv run --locked pytest tests/test_bench_run.py -q` | introduced in same/prior task | passed |

@@ -395,7 +395,7 @@ Plans:
 
 **Wave 4**
 
-- [ ] 06-06-PLAN.md — Operate an isolated kind deployment and prove event/alert/SSE delivery (wave 4)
+- [x] 06-06-PLAN.md — Operate an isolated kind deployment and prove event/alert/SSE delivery (wave 4)
 - [ ] 06-07-PLAN.md — Run fail-closed dependency and owned-image scan policy (wave 4)
 - [ ] 06-09-PLAN.md — Automate all nine spec demo steps with observable assertions (wave 4)
 
@@ -420,7 +420,7 @@ Plans:
 | 3. Detection & Alert Pipeline | 21/21 | Complete    | 2026-10-21 |
 | 4. Query API & Analyst Dashboard | 26/26 | Complete | 2026-11-16 |
 | 5. Observability, Resilience & Scale | 28/28 | Complete | 2026-11-21 |
-| 6. Kubernetes, Hardening & Docs | 6/12 | In Progress | - |
+| 6. Kubernetes, Hardening & Docs | 7/12 | In Progress | - |
 
 ## Coverage
 
