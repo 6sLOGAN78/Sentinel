@@ -591,6 +591,7 @@ def up(
     min_disk_gib: int = MIN_DISK_GIB,
     min_mem_gib: int = MIN_MEM_GIB,
     write_env: bool = True,
+    on_created: Callable[[], None] | None = None,
 ) -> dict[str, Any]:
     """Validate, preflight, then build, start infra, create topics, migrate, start apps."""
     project = project_name(run_id)
@@ -602,6 +603,8 @@ def up(
     settings.validate()
     if write_env:
         create_env(run_id, settings, root=root)
+        if on_created is not None:
+            on_created()
     _compose(runner, run_id, root, TIMEOUT_CONFIG, "config", "--quiet")
     # One build per run: identical app builds resolve to one image via the build cache.
     _compose(runner, run_id, root, TIMEOUT_BUILD, "--progress", "plain", "build", *APP_SERVICES)
