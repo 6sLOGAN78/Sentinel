@@ -226,8 +226,8 @@ def scan_images(reports, settings, groups):
         binary = install_trivy(settings["trivy"], BoundedRunner(reports.remaining(300)), scratch)
         common = [binary, "image", "--cache-dir", scratch / "cache", "--scanners", "vuln",
                   "--format", "json", "--exit-code", "0", "--timeout", "13m"]
-        for image, digests in images.items():
-            subject = digests[0]
+        for image, evidence in images.items():
+            subject = evidence["docker_ids"][0]
             target = image.partition(":")[0]
             reports.attempt("trivy", target, [*common, "--image-src", "docker", subject], ROOT, subject=subject)
         if "upstream-images" in groups:

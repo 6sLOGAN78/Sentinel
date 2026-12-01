@@ -98,15 +98,23 @@ def image_ids(runner, image, sha):
 
 def build_images(root, runner, sha):
     images = {}
-    for name, dockerfile in IMAGE_BUILD.items():
-        image = f"{name}:{sha}"
-        runner([
-            "docker", "buildx", "build", "--load", "--provenance=false", "--progress=quiet",
-            "--label", f"org.opencontainers.image.revision={sha}",
-            "-f", root / "deployments/docker" / dockerfile, "-t", image, root,
-        ], f"build {name}", cwd=root, limit=900)
-        images[image] = image_ids(runner, image, sha)
-        print(f"PASS: {image} {' '.join(images[image])}", flush=True)
+    with tempfile.TemporaryDirectory(prefix="sentinel-build-") as directory:
+        for name, dockerfile in IMAGE_BUILD.items():
+            image = f"{name}:{sha}"
+            receipt = Path(directory) / f"{name}.json"
+            runner([
+                "docker", "buildx", "build", "--load", "--provenance=false", "--progress=quiet",
+                "--metadata-file", receipt, "--label", f"org.opencontainers.image.revision={sha}",
+                "-f", root / "deployments/docker" / dockerfile, "-t", image, root,
+            ], f"build {name}", cwd=root, limit=900)
+            try:
+                config_digest = json.loads(receipt.read_text())["containerimage.config.digest"]
+                if not DIGEST.fullmatch(config_digest):
+                    raise ValueError
+            except (OSError, KeyError, TypeError, ValueError) as error:
+                raise K8sError("build did not return an immutable image config digest") from error
+            images[image] = {"docker_ids": image_ids(runner, image, sha), "config_digest": config_digest}
+            print(f"PASS: {image} image configuration {config_digest}", flush=True)
     return images
 
 
@@ -232,9 +240,10 @@ def wait_workloads(kube, runner, expected):
         print(f"PASS: {workload} ready", flush=True)
 
 
-def check_pod_images(kube, runner, images):
+def check_pod_images(kube, runner, images, node):
     raw = runner([*kube, "-n", NAMESPACE, "get", "pods", "-o", "json"], "check loaded pod images")
     try:
+        resolved = {}
         seen = set()
         for pod in json.loads(raw)["items"]:
             declared = {container["name"]: container["image"] for container in pod["spec"]["containers"]}
@@ -244,8 +253,18 @@ def check_pod_images(kube, runner, images):
                     if image.startswith(("sentinel-app:", "sentinel-web:")):
                         raise K8sError("pod references a Sentinel image from a different revision")
                     continue
-                image_id = re.search(r"sha256:[0-9a-f]{64}$", container.get("imageID", ""))
-                if not image_id or image_id[0] not in images[image]:
+                reference = container.get("imageID", "").removeprefix("containerd://")
+                if not re.fullmatch(r"(?:[a-z0-9./:_-]+@)?sha256:[0-9a-f]{64}", reference):
+                    raise K8sError("pod did not report a content-addressed image")
+                if reference not in resolved:
+                    # Import can rewrite the manifest. Resolve the pod's actual immutable
+                    # reference to the image config ID, which also binds the layer diff IDs.
+                    reply = runner(
+                        ["docker", "exec", node, "crictl", "inspecti", reference],
+                        "resolve pod image in the owned container runtime",
+                    )
+                    resolved[reference] = json.loads(reply)["status"]["id"]
+                if resolved[reference] != images[image]["config_digest"]:
                     raise K8sError("pod image content differs from the checked-out source build")
                 seen.add(image)
         if seen != images.keys():
@@ -322,7 +341,7 @@ def up(root, run, runner):
             workloads = apply_profile(kube, runner, staging)
             write_private(fd, "workloads.json", json.dumps(sorted(workloads)).encode())
             wait_workloads(kube, runner, workloads)
-            check_pod_images(kube, runner, images)
+            check_pod_images(kube, runner, images, node)
         except BaseException:
             if node is not None:
                 cleanup = BoundedRunner(90) if isinstance(runner, BoundedRunner) else runner
@@ -355,8 +374,8 @@ def verify(root, run, runner, repeat_bootstrap):
         images = owner.get("images")
         if sha != owner.get("sha") or not isinstance(images, dict) or images.keys() != {f"{name}:{sha}" for name in IMAGE_BUILD}:
             raise K8sError("deployment was built from a different source revision")
-        for image, digests in images.items():
-            if image_ids(runner, image, sha) != digests:
+        for image, evidence in images.items():
+            if not DIGEST.fullmatch(evidence["config_digest"]) or image_ids(runner, image, sha) != evidence["docker_ids"]:
                 raise K8sError("local built image identity changed after deployment")
         expected = set(json.loads(read_private(fd, "workloads.json")))
         if {item for item in expected if item.startswith("job/")} != JOBS:
@@ -370,7 +389,7 @@ def verify(root, run, runner, repeat_bootstrap):
                 verify_inventory(expected, apply_profile(kube, runner, staging))
                 wait_workloads(kube, runner, expected)
                 print("PASS: topic and migration Jobs converge when rerun", flush=True)
-            check_pod_images(kube, runner, images)
+            check_pod_images(kube, runner, images, owner["node"])
             output = runner([
                 "bash", root / "scripts/k8s-smoke.sh", "--context", f"kind-{cluster_name(run)}", "--run", run,
             ], "event, alert and nginx SSE smoke", cwd=root, limit=610)

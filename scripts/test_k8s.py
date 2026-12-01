@@ -63,6 +63,24 @@ class LifecycleTests(unittest.TestCase):
         with self.assertRaisesRegex(K8sError, "image revision"):
             k8s.image_ids(runner, "sentinel-app:" + "c" * 40, "c" * 40)
 
+    def test_imported_manifest_must_resolve_to_the_source_config_digest(self):
+        image = "sentinel-app:" + "a" * 40
+        reference = "docker.io/library/sentinel-app@sha256:" + "b" * 64
+        config = "sha256:" + "c" * 64
+        node = "d" * 64
+        pod = {
+            "spec": {"containers": [{"name": "app", "image": image}]},
+            "status": {"containerStatuses": [{"name": "app", "imageID": reference}]},
+        }
+        pods = json.dumps({"items": [pod]}).encode()
+        expected = {image: {"config_digest": config}}
+        runner = Mock(side_effect=[pods, json.dumps({"status": {"id": config}}).encode()])
+        k8s.check_pod_images(["kubectl"], runner, expected, node)
+        self.assertEqual(runner.call_args.args[0], ["docker", "exec", node, "crictl", "inspecti", reference])
+        runner.side_effect = [pods, json.dumps({"status": {"id": "sha256:" + "e" * 64}}).encode()]
+        with self.assertRaisesRegex(K8sError, "image content differs"):
+            k8s.check_pod_images(["kubectl"], runner, expected, node)
+
     def test_subprocess_timeout_fails_with_scrubbed_error(self):
         def fail(*args, **kwargs):
             raise subprocess.TimeoutExpired(args[0], 1, stderr=b"fixture private details")
