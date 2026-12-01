@@ -1,4 +1,59 @@
-# Preserved-state detection demo
+# Sentinel demo
+
+From a clean checkout on a Linux Docker host, run:
+
+```sh
+uv sync --project generator --locked
+bash scripts/demo.sh --run reviewer-01
+```
+
+Use a fresh run ID each time. The demo requires Docker Engine with Buildx,
+Compose v2 with `!override` support, Go with the toolchain selected by
+`backend/go.mod`, Bash, GNU `timeout`, uv and Python 3.13 for the locked
+generator environment. The dashboard image builds Node and React inside
+Docker. The checkout needs at least 15 GiB free on both its filesystem and
+the Docker filesystem, plus 6 GiB of `MemAvailable`. Free regenerable local
+caches if you are short on space.
+
+The script owns the new `sentinel-bench-<run>` project. It provisions private
+credentials, runs the migrations, checks every step and tears down the containers,
+volumes and local images created by that run. The private bench environment and
+key files are under `.local/bench/<run>/` during the run. JWTs are short-lived
+and held in memory. Keep private credentials and raw logs out of tickets,
+commits and terminal captures.
+
+| Loopback port | Service |
+| --- | --- |
+| 38088 | React dashboard and authenticated query API through nginx |
+| 38080–38081 | Ingest replicas |
+| 38090–38091 | Query API replicas |
+| 35432 | PostgreSQL |
+| 38123 | ClickHouse HTTP |
+| 39090, 33000, 36686 | Prometheus, Grafana, Jaeger |
+
+The isolated commands cover the scenarios in spec §17:
+
+1. Start the bench stack, apply migrations and verify the complete service inventory, including all three detector replicas.
+2. Serve the built React index at `http://127.0.0.1:38088` and verify the authenticated event and alert counts.
+3. Submit 1,000 deterministic benign events and match their acknowledged IDs to ClickHouse and the paginated event API.
+4. Submit the seeded authentication-failure and port-scan fixtures with event-time drain markers.
+5. Receive matching alerts on a stream opened before the send, then check the rule, tenant and exact sample evidence in the detail response.
+6. Confirm the viewer receives 403, acknowledge and resolve as an analyst, and verify stale-version rejection and the audit actor.
+7. Stop one owned detector, observe a lag or assignment change, restart the same container and require zero lag across all six reported partitions.
+8. Run the existing bounded overload scenario, reconcile its private report and query the dashboard's lag, ingest-rate and request-latency panels through the Grafana datasource API.
+9. Read the measured [sustained-restart](../benchmarks/results/2026-11-20-sustained-restart.md) and [overload](../benchmarks/results/2026-11-20-overload.md) reports, with the delivery and threshold caveats in [ADR 0011](decisions/0011-benchmark-method.md) and [ADR 0013](decisions/0013-non-idempotent-bounded-producers.md).
+
+Each successful step emits `PASS N/9`. The run has a 45-minute outer bound,
+and failure or failed teardown returns a nonzero exit. The fresh overload report
+stays under `.local/demo/<run>/results/`. Its workload has its own rate caps.
+The committed million-event report covers a separate experiment whose detection
+publication percentiles include crash replay. Fresh-clone acceptance for Phase 6
+is recorded in [the Phase 6 validation plan](../.planning/phases/06-kubernetes-hardening-docs/06-VALIDATION.md).
+
+## Appendix — preserved-state acceptance history
+
+The original phase-specific commands below are retained to interpret earlier
+preserved-stack evidence. The runnable demo above creates its own project.
 
 Phase 3 local and hosted acceptance and final goal verification passed.
 Scoped reservation R2 review is clean; existing installations must complete the
@@ -140,7 +195,7 @@ What it does, in order (hard 10 minute budget, at least 4 GiB free disk):
 1. Verifies Vitest collects only `web/src` (`vitest list --filesOnly src`) so the
    Playwright spec is never collected, and that unfiltered discovery still sees it.
 2. Builds the dashboard and starts, additively, `query-api-b` (a second replica of
-   the same image and config, no host port) and a pinned `nginx:1.30.6-alpine`
+   the same image and config, no host port) and a pinned `nginx:1.30.7-alpine`
    proxy from `deployments/compose/phase4-acceptance.yml` and
    `deployments/proxy/phase4.conf`. Existing services, ports and volumes are not
    changed. A second proxy (`proxy-buffered`, profile `phase4-negative`) uses the
