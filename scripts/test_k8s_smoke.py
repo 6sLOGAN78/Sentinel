@@ -3,10 +3,10 @@
 import io
 import json
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from k8s_common import K8sError
-from k8s_smoke import check_acceptance, connected, delivery_frames, verify_alert
+from k8s_smoke import check_acceptance, connected, delivery_frames, get_verified_alert, verify_alert
 
 
 class SmokeTests(unittest.TestCase):
@@ -48,9 +48,25 @@ class SmokeTests(unittest.TestCase):
             "evidence": [{"event_id": "A", "tenant_id": "demo"}, {"event_id": "B", "tenant_id": "demo"}],
             "missing_evidence_ids": [],
         }
-        verify_alert(outcome, want)
+        self.assertTrue(verify_alert(outcome, want))
         for key, value in (("evidence", []), ("missing_evidence_ids", ["B"]),
                            ("detection", dict(want, rule_id="OTHER")),
                            ("workflow", dict(want, tenant_id="another"))):
             with self.subTest(key=key), self.assertRaises(K8sError):
                 verify_alert(dict(outcome, **{key: value}), want)
+
+    def test_alert_evidence_can_lag_delivery_but_must_converge_exactly(self):
+        want = {"alert_id": "fixture", "tenant_id": "demo", "rule_id": "PORT_SCAN",
+                "sample_event_ids": ["A", "B"], "event_count": 2}
+        first = {"event_id": "A", "tenant_id": "demo"}
+        second = {"event_id": "B", "tenant_id": "demo"}
+        partial = {"workflow": want, "detection": want, "evidence": [first], "missing_evidence_ids": ["B"]}
+        complete = dict(partial, evidence=[first, second], missing_evidence_ids=[])
+        self.assertFalse(verify_alert(partial, want))
+        api = Mock()
+        api.request.side_effect = [(200, partial), (200, complete)]
+        with patch("k8s_smoke.poll", side_effect=lambda _, seconds, observe: observe() or observe()):
+            self.assertEqual(get_verified_alert(api, "fixture", want, 30), complete)
+        self.assertEqual(api.request.call_count, 2)
+        with self.assertRaises(K8sError):
+            verify_alert(dict(partial, missing_evidence_ids=["unrelated"]), want)

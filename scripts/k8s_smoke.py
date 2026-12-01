@@ -209,25 +209,36 @@ def verify_alert(detail, expected):
     for copy in (detail.get("workflow", {}), detail.get("detection", {})):
         if any(copy.get(field) != expected[field] for field in ("alert_id", "tenant_id", "rule_id", "event_count")):
             raise K8sError("alert identity, tenant, rule or event count mismatched")
+    if set(detail["detection"].get("sample_event_ids", [])) != ids:
+        raise K8sError("alert did not record the exact sample IDs")
     evidence = detail.get("evidence")
-    if (not isinstance(evidence, list) or len(evidence) != len(ids)
-            or {event.get("event_id") for event in evidence} != ids
-            or any(event.get("tenant_id") != tenant for event in evidence)
-            or detail.get("missing_evidence_ids") != []
-            or set(detail["detection"].get("sample_event_ids", [])) != ids):
-        raise K8sError("alert detail did not contain the exact tenant evidence")
+    missing = detail.get("missing_evidence_ids")
+    if (not isinstance(evidence, list) or not isinstance(missing, list)
+            or any(event.get("tenant_id") != tenant for event in evidence)):
+        raise K8sError("alert detail contained malformed or foreign evidence")
+    reported = [event.get("event_id") for event in evidence] + missing
+    if len(reported) != len(ids) or set(reported) != ids:
+        raise K8sError("alert detail did not account for the exact sample IDs")
+    # The alert and event writers commit independently. A known sample may
+    # still be in flight when the delivery projection becomes visible.
+    return not missing
 
 
-def get_detail(api, token, collection, identity, seconds):
+def get_detail(api, token, collection, identity, seconds, *, ready=None):
     def observe():
         status, body = api.request("GET", f"/api/v1/{collection}/{identity}", headers=bearer(token))
         if status in (404, 503):
             return None
         if status != 200 or not isinstance(body, dict):
             raise K8sError(f"{collection} detail returned an unexpected response")
-        return body
+        return body if ready is None or ready(body) else None
 
     return poll(f"{collection} detail", seconds, observe)
+
+
+def get_verified_alert(api, token, expected, seconds):
+    return get_detail(api, token, "alerts", expected["alert_id"], seconds,
+                      ready=lambda detail: verify_alert(detail, expected))
 
 
 def live_alerts(ingest, gateway, key, token, events, expected, *, clock=time.monotonic):
@@ -241,8 +252,8 @@ def live_alerts(ingest, gateway, key, token, events, expected, *, clock=time.mon
         with budget(30):
             wait_frames(response, cursor, expected, clock=clock)
     return {
-        identity: get_detail(gateway, token, "alerts", identity, 120)
-        for identity in expected
+        identity: get_verified_alert(gateway, token, alert, 120)
+        for identity, alert in expected.items()
     }
 
 
@@ -381,8 +392,7 @@ def verify_flow(ingest, gateway, key, tenant, viewer, analyst, foreign):
             raise K8sError("event watermark cannot be advanced within the smoke budget")
         time.sleep(wait)
     details = live_alerts(ingest, gateway, key, analyst, events, expected)
-    for identity, want in expected.items():
-        verify_alert(details[identity], want)
+    for identity in details:
         if gateway.request("GET", f"/api/v1/alerts/{identity}", headers=bearer(foreign))[0] != 404:
             raise K8sError("foreign tenant could read a private alert")
     print(f"PASS: {len(expected)} deterministic alerts and tenant evidence delivered through live nginx SSE", flush=True)

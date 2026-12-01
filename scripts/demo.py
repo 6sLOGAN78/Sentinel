@@ -17,8 +17,8 @@ from urllib.parse import urlencode
 from k8s import preserve_protected
 from k8s_common import K8sError, ROOT
 from k8s_smoke import (
-    STREAM_PATH, UTC, Loopback, bearer, benign_events, budget, get_detail, live_alerts, poll,
-    scenario_events, send_events, verify_alert,
+    STREAM_PATH, UTC, Loopback, bearer, benign_events, budget, get_detail, get_verified_alert, live_alerts, poll,
+    scenario_events, send_events,
 )
 
 sys.path.insert(0, str(ROOT / "bench"))
@@ -223,8 +223,8 @@ def restart_detector(root, run, runner, prometheus, ingest, gateway, key, viewer
         return fully_joined() if collect.container_ready(run, chosen, "detector", runner=runner, root=root) else None
 
     poll("same detector ID and zero lag across every partition", 180, rejoined)
-    for identity, alert in expected.items():
-        verify_alert(get_detail(gateway, viewer, "alerts", identity, 60), alert)
+    for alert in expected.values():
+        get_verified_alert(gateway, viewer, alert, 60)
     return len(expected)
 
 
@@ -375,8 +375,6 @@ def demo(root, run, *, runner=stack.run_command, probes=None):
                 events, expected, drain = scenario_events(tenant, seed + 10, base)
                 found = live_alerts(ingest, gateway, key, viewer, events, expected)
                 steps.pass_step(4, "seeded authentication failures and port scans acknowledged with drain markers")
-                for identity, alert in expected.items():
-                    verify_alert(found[identity], alert)
                 steps.pass_step(5, f"{len(found)} live nginx SSE alerts matched exact rules and evidence")
 
                 identity = next(iter(found))
