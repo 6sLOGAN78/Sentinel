@@ -1,5 +1,6 @@
 """Fail-closed checks for the executable isolated demo."""
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -60,6 +61,16 @@ class DemoTests(unittest.TestCase):
                 demo.cleanup(Path("/fixture"), "sample", runner)
         down.assert_called_once_with("sample", root=Path("/fixture"), runner=runner, dashboard=True)
         purge.assert_not_called()
+
+    def test_overload_uses_the_same_docker_context_as_the_demo(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            runner = Mock()
+            with patch.dict(os.environ, {"DOCKER_CONTEXT": "demo-context", "GOCACHE": "/private/go-cache"}):
+                with self.assertRaisesRegex(K8sError, "no unique reconciled report"):
+                    demo.overload(root, "sample", runner, root)
+            self.assertEqual(runner.call_args.kwargs["env"]["DOCKER_CONTEXT"], "demo-context")
+            self.assertEqual(runner.call_args.kwargs["env"]["GOCACHE"], "/private/go-cache")
 
     def test_retention_evidence_requires_original_measured_result(self):
         with tempfile.TemporaryDirectory() as directory:

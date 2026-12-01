@@ -278,9 +278,10 @@ def grafana_proof(grafana, password):
 
 
 def overload(root, run, runner, results):
+    environment = {**stack.child_environment("go"), **stack.child_environment("docker")}
     runner([sys.executable, "-B", root / "bench/run.py", "run", "--scenario", "overload",
             "--run", run, "--keep-up", "--results-dir", results],
-           cwd=root, env=stack.child_environment("go"), timeout=850)
+           cwd=root, env=environment, timeout=850)
     files = list(results.glob("*-overload.json"))
     if len(files) != 1 or list(results.glob("*.FAILED.json")) or not files[0].with_suffix(".md").is_file():
         raise K8sError("bounded overload produced no unique reconciled report")
