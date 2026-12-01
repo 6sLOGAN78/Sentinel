@@ -8,7 +8,7 @@ progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 125
-  completed_plans: 119
+  completed_plans: 124
   percent: 83
 ---
 
@@ -18,14 +18,14 @@ progress:
 
 See .planning/PROJECT.md, spec.md and .planning/ROADMAP.md.
 Core value: deterministic evidence-backed alerts and no loss of acknowledged events.
-Current focus: Phase 6 (Kubernetes, Hardening & Docs). Waves 1–3 verified and committed. Phase 5 is complete per 05-VERIFICATION and the newer evidence below.
+Current focus: Phase 6 (Kubernetes, Hardening & Docs). Eleven plans implemented and checked. The final runtime evidence gate remains open. Phase 5 is complete per 05-VERIFICATION and the newer evidence below.
 
 ## Current Position
 
 Phase: 6 (Kubernetes, Hardening & Docs)
-Plan: 7 of 12 executed. Wave 4 continues with scan and demo plans.
+Plan: 11 of 12 executed. Plan 06-12 awaits final-source runtime evidence.
 Status: Executing
-Last activity: 2026-12-01 — Kind lifecycle, operator commands and tenant SSE smoke passed their local fixture and render checks.
+Last activity: 2026-12-01 — Completed Kubernetes, scan, demo and documentation implementation and local checks.
 
 - Research reused and six historical questions explicitly resolved from the later context amendments; primary pin rechecks documented in 06-PIN-EVIDENCE.md.
 - DEP-01..DEP-05 covered; all 13 locked decisions including D-07a mapped in 06-SOURCE-AUDIT.md. SDK decision gate passes 12/12 base IDs; amendment coverage independently reviewed.

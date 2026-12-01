@@ -396,13 +396,13 @@ Plans:
 **Wave 4**
 
 - [x] 06-06-PLAN.md — Operate an isolated kind deployment and prove event/alert/SSE delivery (wave 4)
-- [ ] 06-07-PLAN.md — Run fail-closed dependency and owned-image scan policy (wave 4)
-- [ ] 06-09-PLAN.md — Automate all nine spec demo steps with observable assertions (wave 4)
+- [x] 06-07-PLAN.md — Run fail-closed dependency and owned-image scan policy (wave 4)
+- [x] 06-09-PLAN.md — Automate all nine spec demo steps with observable assertions (wave 4)
 
 **Wave 5** *(blocked on Wave 4 completion)*
 
-- [ ] 06-10-PLAN.md — Enforce guarded scan, manifests and real kind jobs in CI (wave 5)
-- [ ] 06-11-PLAN.md — Publish accurate deployment, security and recovery documentation (wave 5)
+- [x] 06-10-PLAN.md — Enforce guarded scan, manifests and real kind jobs in CI (wave 5)
+- [x] 06-11-PLAN.md — Publish accurate deployment, security and recovery documentation (wave 5)
 
 **Wave 6** *(blocked on Wave 5 completion)*
 
