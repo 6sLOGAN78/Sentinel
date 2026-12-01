@@ -172,30 +172,14 @@ export default function AlertDetails({
       }
     }
   }
-  const jsonStyle = {
-    whiteSpace: "pre-wrap",
-    overflowWrap: "anywhere",
-    fontSize: "16px",
-  } as const;
   return (
     <dialog
       ref={dialog}
+      className="detail-drawer"
       aria-labelledby="alert-details-title"
       onCancel={(event) => {
         event.preventDefault();
         onClose();
-      }}
-      style={{
-        width: "min(100%, 48rem)",
-        maxWidth: "100vw",
-        height: "100dvh",
-        maxHeight: "100dvh",
-        margin: "0 0 0 auto",
-        padding: "24px",
-        border: "1px solid var(--border)",
-        color: "var(--text)",
-        background: "var(--surface)",
-        overflowWrap: "anywhere",
       }}
     >
       <h2 id="alert-details-title">Alert details</h2>
@@ -220,7 +204,7 @@ export default function AlertDetails({
       )}
       {data && (
         <>
-          <h3 style={{ marginTop: "24px" }}>Workflow</h3>
+          <h3>Workflow</h3>
           <p>
             Status: {data.workflow.status} · Version: {data.workflow.version}
           </p>
@@ -253,9 +237,9 @@ export default function AlertDetails({
             <p role="status">Acknowledging alert…</p>
           )}
           {message && <p role="status">{message}</p>}
-          <pre style={jsonStyle}>{JSON.stringify(data.workflow, null, 2)}</pre>
+          <pre>{JSON.stringify(data.workflow, null, 2)}</pre>
           <h3>Immutable detection</h3>
-          <pre style={jsonStyle}>{JSON.stringify(data.detection, null, 2)}</pre>
+          <pre>{JSON.stringify(data.detection, null, 2)}</pre>
           <h3>Recorded rule explanation</h3>
           <p>{data.rule_explanation}</p>
           <h3>Evidence</h3>
@@ -276,9 +260,7 @@ export default function AlertDetails({
             <p>No retained sample events.</p>
           ) : (
             data.evidence.map((event) => (
-              <pre key={event.event_id} style={jsonStyle}>
-                {JSON.stringify(event, null, 2)}
-              </pre>
+              <pre key={event.event_id}>{JSON.stringify(event, null, 2)}</pre>
             ))
           )}
           <h3>Status history</h3>

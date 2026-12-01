@@ -12,7 +12,7 @@ export default function Rules() {
   return (
     <section aria-labelledby="rules-title">
       <h2 id="rules-title">Rules</h2>
-      <p>
+      <p className="page-description">
         Read-only startup definitions. Changes require a service restart.
         Historical alerts retain their recorded rule version.
       </p>
@@ -32,15 +32,19 @@ export default function Rules() {
             <p>Check the configured rule file and restart the service.</p>
           </div>
         ) : (
-          <ul className="mobile-alerts" aria-label="Startup rule definitions">
+          <ul className="rules-grid" aria-label="Startup rule definitions">
             {rules.data.rules.map((rule) => (
               <li key={rule.rule_id}>
                 <article aria-labelledby={`rule-${rule.rule_id}`}>
                   <h3 id={`rule-${rule.rule_id}`}>{rule.name}</h3>
-                  <p>{rule.description}</p>
-                  <p>
+                  <p className="rule-description">{rule.description}</p>
+                  <p className="rule-meta">
                     <code>{rule.rule_id}</code> · Version: {rule.version} ·{" "}
-                    <span>{rule.enabled ? "Enabled" : "Disabled"}</span>
+                    <span
+                      className={rule.enabled ? "badge badge-success" : "badge"}
+                    >
+                      {rule.enabled ? "Enabled" : "Disabled"}
+                    </span>
                   </p>
                   <p>Severity: {rule.severity}</p>
                   <p>

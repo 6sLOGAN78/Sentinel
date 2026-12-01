@@ -13,7 +13,7 @@ import App from "../App";
 import { createAPIClient } from "../api/client";
 
 const summary = {
-  event_rate_per_sec: 0.05,
+  event_rate_per_sec: 1 / 60,
   open_alerts: 3,
   alerts_by_severity: [
     { severity: "critical", count: 1 },
@@ -115,7 +115,7 @@ describe("Overview through actual App root, session and guarded transport", () =
       screen.getByRole("img", { name: "24 hour tenant activity" }),
     ).toBeTruthy();
     expect(screen.getByLabelText("Open alerts").textContent).toBe("3");
-    expect(screen.getByLabelText("Events per second").textContent).toBe("0.05");
+    expect(screen.getByLabelText("Events per second").textContent).toBe("0.02");
     expect(
       screen.getByRole("table", { name: "Top rules" }).textContent,
     ).toContain("AUTH_BRUTE_FORCE5");

@@ -299,6 +299,8 @@ test("event JSON injection is rendered inert and matches the API", async ({
     exact: true,
   });
   await dialog.locator("pre code").waitFor();
+  await expect(dialog.locator("pre")).toHaveCSS("white-space", "pre-wrap");
+  await expect(dialog.locator("pre")).toHaveCSS("overflow-wrap", "anywhere");
   expect(
     JSON.parse((await dialog.locator("pre code").textContent()) ?? ""),
   ).toEqual(expected.body);

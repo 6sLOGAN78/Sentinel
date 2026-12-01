@@ -8,6 +8,7 @@ const LAG_UNAVAILABLE =
 const OPERATOR_ONLY_TIP =
   "Consumer lag is platform-wide and visible only to operator tenants.";
 const records = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const eventRate = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 
 function openSystem(event: MouseEvent<HTMLAnchorElement>) {
   if (
@@ -166,10 +167,26 @@ export default function Overview() {
     data.trend_24h.every((p) => p.event_count === 0 && p.alert_count === 0);
   return (
     <section aria-labelledby="overview-title">
-      <h2 id="overview-title">Overview</h2>
-      <p>
-        Tenant activity from canonical events and authoritative alert workflows.
-      </p>
+      <header className="page-heading">
+        <div>
+          <h2 id="overview-title">Overview</h2>
+          <p className="page-description">
+            Event activity and alert status for your tenant.
+          </p>
+        </div>
+        {data && (
+          <button
+            className="secondary"
+            disabled={summary.isFetching}
+            onClick={() => {
+              void summary.refetch();
+              if (canReadLag) void lag.refetch();
+            }}
+          >
+            Refresh overview
+          </button>
+        )}
+      </header>
       {summary.isPending && <p role="status">Loading overview…</p>}
       {summary.isError && (
         <div role="alert">
@@ -181,31 +198,6 @@ export default function Overview() {
       )}
       {data && (
         <>
-          <section>
-            <h3 id="open-alerts-title">Open alerts</h3>
-            <p
-              aria-label="Open alerts"
-              style={{ fontSize: "28px", fontWeight: 600 }}
-            >
-              {data.open_alerts}
-            </p>
-            <dl>
-              {data.alerts_by_severity.map((item) => (
-                <div key={item.severity}>
-                  <dt>{item.severity}</dt>
-                  <dd>{item.count}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-          <h3>Event rate</h3>
-          <p>
-            <span aria-label="Events per second">
-              {data.event_rate_per_sec}
-            </span>{" "}
-            events / second
-          </p>
-          <p>Unique events in the last 60 seconds, divided by 60.</p>
           {empty && (
             <div className="empty-state">
               <h3>No activity in this period</h3>
@@ -215,121 +207,181 @@ export default function Overview() {
               </p>
             </div>
           )}
-          <h3>24 hour activity</h3>
-          <p>
-            Completed five-minute UTC buckets. Events and all alerts, including
-            acknowledged and resolved alerts.
-          </p>
-          <svg
-            role="img"
-            aria-labelledby="activity-title"
-            aria-describedby="activity-description"
-            viewBox="0 0 600 180"
-            style={{ width: "100%", maxWidth: "900px", display: "block" }}
-          >
-            <title id="activity-title">24 hour tenant activity</title>
-            <desc id="activity-description">
-              Events in blue and alerts in muted gray. Exact bucket values
-              follow in the activity table.
-            </desc>
-            <polyline
-              data-series="events"
-              fill="none"
-              stroke="var(--accent)"
-              strokeWidth="2"
-              points={data.trend_24h
-                .map(
-                  (p, i) =>
-                    `${(i * 600) / 287},${170 - (p.event_count / maximum) * 160}`,
-                )
-                .join(" ")}
-            />
-            <polyline
-              data-series="alerts"
-              fill="none"
-              stroke="var(--muted)"
-              strokeWidth="2"
-              strokeDasharray="4 4"
-              points={data.trend_24h
-                .map(
-                  (p, i) =>
-                    `${(i * 600) / 287},${170 - (p.alert_count / maximum) * 160}`,
-                )
-                .join(" ")}
-            />
-          </svg>
-          <p>Solid: events · Dashed: alerts</p>
-          <details>
-            <summary>View all 288 activity buckets</summary>
-            <div
-              role="region"
-              aria-label="Activity values"
-              tabIndex={0}
-              style={{ overflowX: "auto" }}
+          <div className="overview-grid">
+            <section
+              className="activity-panel"
+              aria-labelledby="activity-heading"
             >
-              <table aria-label="24 hour activity">
+              <h3 id="activity-heading">24 hour activity</h3>
+              <p>
+                Completed five-minute UTC buckets. Events and all alerts,
+                including acknowledged and resolved alerts.
+              </p>
+              <div className="activity-plot">
+                <div className="activity-scale" aria-hidden="true">
+                  <span>{records.format(maximum)}</span>
+                  <span>0</span>
+                </div>
+                <svg
+                  role="img"
+                  aria-labelledby="activity-title"
+                  aria-describedby="activity-description"
+                  viewBox="0 0 600 180"
+                  className="activity-chart"
+                >
+                  <title id="activity-title">24 hour tenant activity</title>
+                  <desc id="activity-description">
+                    A solid line shows events and a dashed line shows alerts.
+                    Exact bucket values follow in the activity table.
+                  </desc>
+                  {[10, 50, 90, 130, 170].map((y) => (
+                    <line
+                      key={y}
+                      x1="0"
+                      x2="600"
+                      y1={y}
+                      y2={y}
+                      className="chart-gridline"
+                    />
+                  ))}
+                  <polyline
+                    data-series="events"
+                    fill="none"
+                    stroke="var(--chart-events)"
+                    strokeWidth="2"
+                    vectorEffect="non-scaling-stroke"
+                    points={data.trend_24h
+                      .map(
+                        (p, i) =>
+                          `${(i * 600) / 287},${170 - (p.event_count / maximum) * 160}`,
+                      )
+                      .join(" ")}
+                  />
+                  <polyline
+                    data-series="alerts"
+                    fill="none"
+                    stroke="var(--chart-alerts)"
+                    strokeWidth="2"
+                    strokeDasharray="4 4"
+                    vectorEffect="non-scaling-stroke"
+                    points={data.trend_24h
+                      .map(
+                        (p, i) =>
+                          `${(i * 600) / 287},${170 - (p.alert_count / maximum) * 160}`,
+                      )
+                      .join(" ")}
+                  />
+                </svg>
+                <div className="activity-period" aria-hidden="true">
+                  <span>24h ago</span>
+                  <span>Latest bucket</span>
+                </div>
+              </div>
+              <p className="activity-legend">
+                <span>Events</span>
+                <span>Alerts</span>
+              </p>
+              <details>
+                <summary>View all 288 activity buckets</summary>
+                <div
+                  role="region"
+                  aria-label="Activity values"
+                  tabIndex={0}
+                  className="activity-values"
+                >
+                  <table aria-label="24 hour activity">
+                    <thead>
+                      <tr>
+                        <th scope="col">Bucket start (UTC)</th>
+                        <th scope="col">Events</th>
+                        <th scope="col">Alerts</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.trend_24h.map((p) => (
+                        <tr key={p.bucket_start}>
+                          <th scope="row">
+                            <time dateTime={p.bucket_start}>
+                              {p.bucket_start}
+                            </time>
+                          </th>
+                          <td>{p.event_count}</td>
+                          <td>{p.alert_count}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            </section>
+            <div className="overview-metrics">
+              <section>
+                <h3>Open alerts</h3>
+                <p className="metric-value" aria-label="Open alerts">
+                  {data.open_alerts}
+                </p>
+                <dl className="severity-totals">
+                  {data.alerts_by_severity.map(({ severity, count }) => (
+                    <div key={severity}>
+                      <dt>{severity}</dt>
+                      <dd>{count}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+              <section aria-labelledby="event-rate-title">
+                <h3 id="event-rate-title">Event rate</h3>
+                <p className="event-rate">
+                  <span className="metric-value" aria-label="Events per second">
+                    {eventRate.format(data.event_rate_per_sec)}
+                  </span>{" "}
+                  <span className="metric-unit">events / second</span>
+                </p>
+                <p className="metric-unit">
+                  Unique events averaged over the last minute.
+                </p>
+              </section>
+            </div>
+          </div>
+        </>
+      )}
+      <div className="overview-support">
+        {data && (
+          <section aria-labelledby="top-rules-title">
+            <h3 id="top-rules-title">Top rules</h3>
+            <p>
+              All alerts in the last 24 hours, ordered by count then rule ID.
+            </p>
+            {data.top_rules.length === 0 ? (
+              <p>No alerts in the last 24 hours.</p>
+            ) : (
+              <table aria-label="Top rules">
                 <thead>
                   <tr>
-                    <th scope="col">Bucket start (UTC)</th>
-                    <th scope="col">Events</th>
+                    <th scope="col">Rule</th>
                     <th scope="col">Alerts</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {data.trend_24h.map((p) => (
-                    <tr key={p.bucket_start}>
+                  {data.top_rules.map((p) => (
+                    <tr key={p.rule_id}>
                       <th scope="row">
-                        <time dateTime={p.bucket_start}>{p.bucket_start}</time>
+                        <code>{p.rule_id}</code>
                       </th>
-                      <td>{p.event_count}</td>
-                      <td>{p.alert_count}</td>
+                      <td>{p.count}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
-          </details>
-          <h3>Top rules</h3>
-          <p>All alerts in the last 24 hours, ordered by count then rule ID.</p>
-          {data.top_rules.length === 0 ? (
-            <p>No alerts in the last 24 hours.</p>
-          ) : (
-            <table aria-label="Top rules">
-              <thead>
-                <tr>
-                  <th scope="col">Rule</th>
-                  <th scope="col">Alerts</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.top_rules.map((p) => (
-                  <tr key={p.rule_id}>
-                    <th scope="row">
-                      <code>{p.rule_id}</code>
-                    </th>
-                    <td>{p.count}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          <button
-            className="secondary"
-            disabled={summary.isFetching}
-            onClick={() => {
-              void summary.refetch();
-              if (canReadLag) void lag.refetch();
-            }}
-          >
-            Refresh overview
-          </button>
-        </>
-      )}
-      <ConsumerLagPanel
-        lag={lag}
-        canRead={canReadLag}
-        isAdmin={!!session && session.role === "admin"}
-      />
+            )}
+          </section>
+        )}
+        <ConsumerLagPanel
+          lag={lag}
+          canRead={canReadLag}
+          isAdmin={!!session && session.role === "admin"}
+        />
+      </div>
     </section>
   );
 }

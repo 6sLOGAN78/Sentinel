@@ -46,22 +46,11 @@ export default function EventDetails({
   return (
     <dialog
       ref={dialog}
+      className="detail-drawer"
       aria-labelledby="event-details-title"
       onCancel={(event) => {
         event.preventDefault();
         onClose();
-      }}
-      style={{
-        width: "min(100%, 48rem)",
-        maxWidth: "100vw",
-        height: "100dvh",
-        maxHeight: "100dvh",
-        margin: "0 0 0 auto",
-        padding: "24px",
-        border: "1px solid var(--border)",
-        color: "var(--text)",
-        background: "var(--surface)",
-        overflowWrap: "anywhere",
       }}
     >
       <h2 id="event-details-title">Event details</h2>
@@ -85,13 +74,7 @@ export default function EventDetails({
         </div>
       )}
       {detail.data && (
-        <pre
-          style={{
-            whiteSpace: "pre-wrap",
-            overflowWrap: "anywhere",
-            fontSize: "16px",
-          }}
-        >
+        <pre>
           <code>{JSON.stringify(detail.data, null, 2)}</code>
         </pre>
       )}

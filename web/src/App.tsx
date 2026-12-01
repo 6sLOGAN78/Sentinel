@@ -111,21 +111,6 @@ function AnalystShell() {
             <a
               key={page}
               href={page === "overview" ? "/" : `/${page}`}
-              style={
-                (
-                  path === "/events" ||
-                  path === "/rules" ||
-                  path === "/alerts" ||
-                  path === "/system"
-                    ? path === `/${page}`
-                    : page === "overview"
-                )
-                  ? undefined
-                  : {
-                      background: "transparent",
-                      borderLeftColor: "transparent",
-                    }
-              }
               aria-current={
                 (
                   path === "/events" ||

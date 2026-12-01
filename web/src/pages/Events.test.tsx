@@ -124,12 +124,9 @@ describe("event investigation through the actual App", () => {
     expect(
       screen.getByRole("link", { name: "Events" }).getAttribute("aria-current"),
     ).toBe("page");
-    expect(screen.getByRole("link", { name: "Alerts" }).style.background).toBe(
-      "transparent",
-    );
     expect(
-      screen.getByRole("link", { name: "Events" }).style.background,
-    ).not.toBe("transparent");
+      screen.getByRole("link", { name: "Alerts" }).getAttribute("aria-current"),
+    ).toBeNull();
   });
   it("shows loading and then the exact empty state", async () => {
     let release!: (r: Response) => void;
@@ -598,12 +595,6 @@ describe("safe event detail dialog through actual App", () => {
     expect(code.textContent).toContain("2001:db8::44");
     expect(dialog.querySelector("img,script")).toBeNull();
     expect((globalThis as Record<string, unknown>).__eventXSS).toBeUndefined();
-    expect((code.parentElement as HTMLElement).style.whiteSpace).toBe(
-      "pre-wrap",
-    );
-    expect((code.parentElement as HTMLElement).style.overflowWrap).toBe(
-      "anywhere",
-    );
     expect(document.activeElement).toBe(
       within(dialog).getByRole("button", { name: "Close event details" }),
     );

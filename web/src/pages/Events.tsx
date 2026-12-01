@@ -305,6 +305,7 @@ export default function Events() {
         Search your tenant’s retained event history.
       </p>
       <form
+        className="filter-form"
         onSubmit={(event) => {
           event.preventDefault();
           const next = newRange({
@@ -322,84 +323,96 @@ export default function Events() {
           navigate(next, []);
         }}
       >
-        <label htmlFor="event-from">From (UTC)</label>
-        <input
-          id="event-from"
-          type="datetime-local"
-          step="0.001"
-          value={timeInput(draft.from)}
-          onChange={(event) =>
-            setDraft({ ...draft, from: utcInput(event.target.value) })
-          }
-        />
-        <label htmlFor="event-to">To (UTC)</label>
-        <input
-          id="event-to"
-          type="datetime-local"
-          step="0.001"
-          value={timeInput(draft.to)}
-          onChange={(event) =>
-            setDraft({ ...draft, to: utcInput(event.target.value) })
-          }
-        />
-        <label htmlFor="event-ip">Source IP</label>
-        <input
-          id="event-ip"
-          type="search"
-          maxLength={45}
-          value={draft.source_ip}
-          onChange={(event) =>
-            setDraft({ ...draft, source_ip: event.target.value })
-          }
-          aria-describedby="event-ip-help"
-        />
-        <p id="event-ip-help">
-          IPv4 or IPv6. Search updates after you stop typing.
-        </p>
-        <label htmlFor="event-type">Event type</label>
-        <input
-          id="event-type"
-          list="event-types"
-          value={draft.event_type}
-          onChange={(event) =>
-            setDraft({
-              ...draft,
-              event_type: event.target.value as Filters["event_type"],
-            })
-          }
-        />
-        <datalist id="event-types">
-          {eventTypes.map((type) => (
-            <option key={type} value={type} />
-          ))}
-        </datalist>
-        <label htmlFor="event-outcome">Outcome</label>
-        <input
-          id="event-outcome"
-          list="event-outcomes"
-          value={draft.outcome}
-          onChange={(event) =>
-            setDraft({
-              ...draft,
-              outcome: event.target.value as Filters["outcome"],
-            })
-          }
-        />
-        <datalist id="event-outcomes">
-          <option value="success" />
-          <option value="failure" />
-        </datalist>
-        <label htmlFor="event-limit">Events per page</label>
-        <input
-          id="event-limit"
-          type="number"
-          min={1}
-          max={200}
-          value={draft.limit}
-          onChange={(event) =>
-            setDraft({ ...draft, limit: Number(event.target.value) })
-          }
-        />
+        <div className="filter-field">
+          <label htmlFor="event-from">From (UTC)</label>
+          <input
+            id="event-from"
+            type="datetime-local"
+            step="0.001"
+            value={timeInput(draft.from)}
+            onChange={(event) =>
+              setDraft({ ...draft, from: utcInput(event.target.value) })
+            }
+          />
+        </div>
+        <div className="filter-field">
+          <label htmlFor="event-to">To (UTC)</label>
+          <input
+            id="event-to"
+            type="datetime-local"
+            step="0.001"
+            value={timeInput(draft.to)}
+            onChange={(event) =>
+              setDraft({ ...draft, to: utcInput(event.target.value) })
+            }
+          />
+        </div>
+        <div className="filter-field">
+          <label htmlFor="event-ip">Source IP</label>
+          <input
+            id="event-ip"
+            type="search"
+            maxLength={45}
+            value={draft.source_ip}
+            onChange={(event) =>
+              setDraft({ ...draft, source_ip: event.target.value })
+            }
+            aria-describedby="event-ip-help"
+          />
+          <p id="event-ip-help">
+            IPv4 or IPv6. Search updates after you stop typing.
+          </p>
+        </div>
+        <div className="filter-field">
+          <label htmlFor="event-type">Event type</label>
+          <input
+            id="event-type"
+            list="event-types"
+            value={draft.event_type}
+            onChange={(event) =>
+              setDraft({
+                ...draft,
+                event_type: event.target.value as Filters["event_type"],
+              })
+            }
+          />
+          <datalist id="event-types">
+            {eventTypes.map((type) => (
+              <option key={type} value={type} />
+            ))}
+          </datalist>
+        </div>
+        <div className="filter-field">
+          <label htmlFor="event-outcome">Outcome</label>
+          <input
+            id="event-outcome"
+            list="event-outcomes"
+            value={draft.outcome}
+            onChange={(event) =>
+              setDraft({
+                ...draft,
+                outcome: event.target.value as Filters["outcome"],
+              })
+            }
+          />
+          <datalist id="event-outcomes">
+            <option value="success" />
+            <option value="failure" />
+          </datalist>
+        </div>
+        <div className="filter-field">
+          <label htmlFor="event-limit">Events per page</label>
+          <input
+            id="event-limit"
+            type="number"
+            min={1}
+            max={200}
+            value={draft.limit}
+            onChange={(event) =>
+              setDraft({ ...draft, limit: Number(event.target.value) })
+            }
+          />
+        </div>
         <div className="sign-in-actions">
           <button type="submit">Apply filters</button>
           <button

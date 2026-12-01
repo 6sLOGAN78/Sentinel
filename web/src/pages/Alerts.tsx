@@ -297,15 +297,28 @@ export default function Alerts() {
   const page = alerts.data;
   return (
     <section aria-labelledby="alerts-title">
-      <h2 id="alerts-title" tabIndex={-1}>
-        Alerts
-      </h2>
-      <p className="page-description">Investigate your tenant’s detections.</p>
-      {(catchupError === "connecting" || catchupError === "live") && (
-        <p aria-label="Alert connection">
-          {catchupError === "live" ? "Live" : "Connecting…"}
-        </p>
-      )}
+      <header className="page-heading">
+        <div>
+          <h2 id="alerts-title" tabIndex={-1}>
+            Alerts
+          </h2>
+          <p className="page-description">
+            Investigate your tenant’s detections.
+          </p>
+        </div>
+        {(catchupError === "connecting" || catchupError === "live") && (
+          <p
+            className={
+              catchupError === "live"
+                ? "badge badge-success stream-status"
+                : "badge stream-status"
+            }
+            aria-label="Alert connection"
+          >
+            {catchupError === "live" ? "Live" : "Connecting…"}
+          </p>
+        )}
+      </header>
       {catchupError === "retrying" && (
         <p>Reconnecting… Missed alerts will be recovered.</p>
       )}
@@ -342,6 +355,7 @@ export default function Alerts() {
         </div>
       )}
       <form
+        className="filter-form"
         onSubmit={(event) => {
           event.preventDefault();
           const next = newFilterRange({
@@ -356,90 +370,102 @@ export default function Alerts() {
           navigate(next, []);
         }}
       >
-        <label htmlFor="alert-status">Status</label>
-        <input
-          id="alert-status"
-          list="alert-status-options"
-          value={draft.status}
-          onChange={(event) =>
-            setDraft({
-              ...draft,
-              status: event.target.value as Filters["status"],
-            })
-          }
-        />
-        <datalist id="alert-status-options">
-          <option value="open" />
-          <option value="acknowledged" />
-          <option value="resolved" />
-        </datalist>
-        <label htmlFor="alert-severity">Severity</label>
-        <input
-          id="alert-severity"
-          list="alert-severity-options"
-          value={draft.severity}
-          onChange={(event) =>
-            setDraft({
-              ...draft,
-              severity: event.target.value as Filters["severity"],
-            })
-          }
-        />
-        <datalist id="alert-severity-options">
-          <option value="low" />
-          <option value="medium" />
-          <option value="high" />
-          <option value="critical" />
-        </datalist>
-        <label htmlFor="alert-rule">Rule ID</label>
-        <input
-          id="alert-rule"
-          maxLength={64}
-          value={draft.rule_id}
-          onChange={(event) =>
-            setDraft({ ...draft, rule_id: event.target.value })
-          }
-        />
-        <label htmlFor="alert-from">From (UTC)</label>
-        <input
-          id="alert-from"
-          type="datetime-local"
-          step="0.001"
-          value={timeInput(draft.from)}
-          onChange={(event) =>
-            setDraft({
-              ...draft,
-              from: utcInput(event.target.value),
-            })
-          }
-        />
-        <label htmlFor="alert-to">To (UTC)</label>
-        <input
-          id="alert-to"
-          type="datetime-local"
-          step="0.001"
-          value={timeInput(draft.to)}
-          onChange={(event) =>
-            setDraft({
-              ...draft,
-              to: utcInput(event.target.value),
-            })
-          }
-        />
-        <label htmlFor="alert-search">Search alerts</label>
-        <input
-          id="alert-search"
-          type="search"
-          maxLength={128}
-          value={draft.search}
-          onChange={(event) =>
-            setDraft({ ...draft, search: event.target.value })
-          }
-          aria-describedby="alert-search-help"
-        />
-        <p id="alert-search-help">
-          Literal summary or entity search. Updates after 300ms.
-        </p>
+        <div className="filter-field">
+          <label htmlFor="alert-status">Status</label>
+          <input
+            id="alert-status"
+            list="alert-status-options"
+            value={draft.status}
+            onChange={(event) =>
+              setDraft({
+                ...draft,
+                status: event.target.value as Filters["status"],
+              })
+            }
+          />
+          <datalist id="alert-status-options">
+            <option value="open" />
+            <option value="acknowledged" />
+            <option value="resolved" />
+          </datalist>
+        </div>
+        <div className="filter-field">
+          <label htmlFor="alert-severity">Severity</label>
+          <input
+            id="alert-severity"
+            list="alert-severity-options"
+            value={draft.severity}
+            onChange={(event) =>
+              setDraft({
+                ...draft,
+                severity: event.target.value as Filters["severity"],
+              })
+            }
+          />
+          <datalist id="alert-severity-options">
+            <option value="low" />
+            <option value="medium" />
+            <option value="high" />
+            <option value="critical" />
+          </datalist>
+        </div>
+        <div className="filter-field">
+          <label htmlFor="alert-rule">Rule ID</label>
+          <input
+            id="alert-rule"
+            maxLength={64}
+            value={draft.rule_id}
+            onChange={(event) =>
+              setDraft({ ...draft, rule_id: event.target.value })
+            }
+          />
+        </div>
+        <div className="filter-field">
+          <label htmlFor="alert-from">From (UTC)</label>
+          <input
+            id="alert-from"
+            type="datetime-local"
+            step="0.001"
+            value={timeInput(draft.from)}
+            onChange={(event) =>
+              setDraft({
+                ...draft,
+                from: utcInput(event.target.value),
+              })
+            }
+          />
+        </div>
+        <div className="filter-field">
+          <label htmlFor="alert-to">To (UTC)</label>
+          <input
+            id="alert-to"
+            type="datetime-local"
+            step="0.001"
+            value={timeInput(draft.to)}
+            onChange={(event) =>
+              setDraft({
+                ...draft,
+                to: utcInput(event.target.value),
+              })
+            }
+          />
+        </div>
+        <div className="filter-field">
+          <label htmlFor="alert-search">Search alerts</label>
+          <input
+            id="alert-search"
+            type="search"
+            maxLength={128}
+            value={draft.search}
+            onChange={(event) =>
+              setDraft({ ...draft, search: event.target.value })
+            }
+            aria-describedby="alert-search-help"
+          />
+          <p id="alert-search-help">
+            Literal summary or entity search. Updates after 300ms.
+          </p>
+        </div>
         <div className="sign-in-actions">
           <button type="submit">Apply filters</button>
           <button
