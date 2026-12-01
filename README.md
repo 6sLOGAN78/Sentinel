@@ -1,4 +1,6 @@
-# Sentinel
+# Sentinel — Distributed Security Event Platform
+
+[![CI](https://github.com/6sLOGAN78/Sentinel/actions/workflows/ci.yml/badge.svg)](https://github.com/6sLOGAN78/Sentinel/actions/workflows/ci.yml)
 
 Sentinel is a distributed security-event platform for authenticated ingestion,
 durable Kafka delivery, ClickHouse storage, investigation, and alerting. The
@@ -8,6 +10,31 @@ event lookups. Delivery is at-least-once with immediate visible deduplication.
 The React dashboard supports JWT sign-in, alert investigation and triage, and
 live alert delivery over SSE. The [benchmark reports](benchmarks/README.md)
 record measured throughput and the tested bottlenecks.
+
+![Sentinel Overview showing event volume, open alerts, severity, and rule breakdown for the demo tenant](docs/images/dashboard-overview.png)
+
+[Quickstart](#reviewer-quickstart) · [Dashboard](#analyst-dashboard) · [Repository map](#repository-map) · [Documentation](#documentation)
+
+## Analyst dashboard
+
+Sign in with a short-lived development token to investigate a tenant’s alerts, search its underlying events, and read its active detection rules. Operator administrators also get the System page with service health and pipeline metrics.
+
+<table>
+  <tr>
+    <td width="50%"><a href="docs/images/dashboard-alerts.png"><img src="docs/images/dashboard-alerts.png" alt="Alerts with severity, workflow status, rule and time filters"></a><br><sub><b>Alerts.</b> Filter detections and follow the live stream.</sub></td>
+    <td width="50%"><a href="docs/images/dashboard-alert-detail.png"><img src="docs/images/dashboard-alert-detail.png" alt="Alert detail with workflow status, the acknowledge action, and recorded detection JSON"></a><br><sub><b>Alert detail.</b> Inspect the rule and evidence, then acknowledge or resolve the alert.</sub></td>
+  </tr>
+  <tr>
+    <td><a href="docs/images/dashboard-events.png"><img src="docs/images/dashboard-events.png" alt="Events table with event type, IP address, time and outcome filters"></a><br><sub><b>Events.</b> Search tenant events and open their canonical JSON.</sub></td>
+    <td><a href="docs/images/dashboard-rules.png"><img src="docs/images/dashboard-rules.png" alt="Active detection rules showing thresholds, windows, cooldowns and severity"></a><br><sub><b>Rules.</b> Review the active startup configuration.</sub></td>
+  </tr>
+  <tr>
+    <td><a href="docs/images/dashboard-system.png"><img src="docs/images/dashboard-system.png" alt="Operator System page showing the readiness of the five services and pipeline metrics"></a><br><sub><b>System.</b> Check service readiness, throughput, and consumer lag.</sub></td>
+    <td align="center"><a href="docs/images/dashboard-mobile.png"><img src="docs/images/dashboard-mobile.png" alt="Overview at a narrow mobile viewport with stacked alert and event metrics" width="220"></a><br><sub><b>Mobile.</b> Review the same tenant summary on a narrow screen.</sub></td>
+  </tr>
+</table>
+
+The screenshots show the local Compose stack with synthetic events and detections. See the [dashboard guide](web/README.md) for sign-in, routes, and local testing.
 
 ## Reviewer quickstart
 
@@ -292,6 +319,26 @@ The [Phase 3 verification](.planning/phases/03-detection-alert-pipeline/03-VERIF
 records the pipeline acceptance. The [Phase 5 hosted baseline](https://github.com/chocopie247/Sentinel/actions/runs/44805172683)
 records the earlier green workflow. See the workflow at the release commit for
 its Kubernetes, vulnerability scan and existing test results.
+
+## Repository map
+
+| Folder | What lives there |
+| --- | --- |
+| [`api/`](api/README.md) | OpenAPI contract for ingestion, investigation, triage, and streaming |
+| [`backend/`](backend/README.md) | Go services, shared packages, migrations, and integration tests |
+| [`web/`](web/README.md) | React dashboard and browser acceptance tests |
+| [`generator/`](generator/README.md) | Deterministic synthetic event generator and client |
+| [`config/`](config/README.md) | Versioned detector rules and defaults |
+| [`deployments/`](deployments/README.md) | Compose, Kubernetes, container builds, and reverse proxy configuration |
+| [`observability/`](observability/README.md) | Prometheus, Grafana, and Jaeger configuration |
+| [`bench/`](bench/README.md) | Benchmark runner, collector, and reconciliation tooling |
+| [`benchmarks/`](benchmarks/README.md) | Measured runs, results, and reproduction commands |
+| [`scripts/`](scripts/README.md) | Demo, checks, seeders, and deployment helpers |
+| [`security/`](security/README.md) | Scanner inventory and vulnerability exception policy data |
+| [`testdata/`](testdata/README.md) | Versioned synthetic detection fixtures |
+| [`docs/`](docs/README.md) | Architecture, operations, design decisions, and screenshots |
+| [`.github/`](.github/README.md) | GitHub Actions entry point |
+| [`.planning/`](.planning/README.md) | Roadmap, requirements, and phase verification records |
 
 ## Documentation
 
