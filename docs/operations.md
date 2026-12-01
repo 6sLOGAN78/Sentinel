@@ -2,7 +2,8 @@
 
 Phase 3 local/hosted acceptance and final 59/59 goal verification passed.
 Phase 4 verification passed (re-verified 2026-11-16; hosted run 43714363178 green). Phase 5
-observability, resilience and the bench tooling are implemented; the real benchmark run is pending. The scoped
+observability, resilience and the bench tooling are implemented. The
+[benchmark reports](../benchmarks/README.md) record measured runs. The scoped
 [reservation R2 review](../.planning/phases/03-detection-alert-pipeline/03-REVIEW-PRODUCTION-R2.md)
 is clean; it does not establish deployment or current-stack acceptance. Use this
 as the selected operator protocol; the final acceptance record must accompany a
@@ -456,7 +457,7 @@ until each partition holds about R = 1800 s of records at its rate (longer on a
 quiet partition), then clears. Expect it after a fresh `make dev-up` or bench
 start and do not treat it as checkpoint-history risk while the log start is
 still 0. Suppressing it would need a log-start-offset metric, which is a
-follow-up. The 2026-11-20 sustained-restart run shows this: its steady-state
+follow-up. The [2026-11-20 sustained-restart run](../benchmarks/results/2026-11-20-sustained-restart.md) shows this: its steady-state
 minimum margin is 0 because the first ~30 s of main load still read 0 on every
 partition.
 
@@ -896,8 +897,9 @@ The families live in `backend/testphase4` behind the `phase4` tag, so
 non-zero exit fails the run, and `all` stops at the first failure; each family
 prints its measured duration. They need the healthy dev stack (`make dev-up`).
 `make dev-up` starts query-api from the base Compose file, which mounts the rules file
-and sets `SENTINEL_DETECTOR.RULES_PATH` for query-api as it does for the detector. A real
-`make dev-up` run and hosted CI have not yet confirmed this.
+and sets `SENTINEL_DETECTOR.RULES_PATH` for query-api as it does for the detector. The
+[hosted baseline](https://github.com/chocopie247/Sentinel/actions/runs/44805172683)
+records these suites on the earlier validated source.
 
 CI runs eight independent `phase4` matrix jobs (one family each), a required
 `phase4-browser` job, and `test_phase4_guards.py` as a required step of the python
@@ -907,6 +909,108 @@ integration job, the seven Phase 2 groups and the 44 core plus 2 scenario Phase 
 selectors are unchanged. Local passes here are not a hosted CI result; the hosted
 run needs separate approval to publish.
 
-For `seq`/commit-order and future backfill constraints, see
-[architecture](architecture.md#alert-storage-and-phase-4-handoff). Phase 4 owns
-that design; these operations do not provide an SSE implementation.
+For cursor, commit order and backfill, see
+[alert storage and delivery](architecture.md#alert-storage-and-delivery).
+
+## Kubernetes runbook
+
+Install the checked-in pins with `make k8s-tools`. Start and validate the
+isolated run using the [Kubernetes guide](kubernetes.md). Use its explicit
+kubeconfig and context for every command. Verify both before contacting the
+cluster:
+
+```sh
+kube() {
+  .local/bin/kubectl --kubeconfig .local/k8s/reviewer-01/kubeconfig     --context kind-sentinel-k8s-reviewer-01 -n sentinel "$@"
+}
+kube config current-context
+kube get deployments,statefulsets,jobs,pods,pvc
+python3 -B scripts/k8s.py diagnostics --run reviewer-01
+```
+
+The diagnostic command emits bounded, sanitized pod status for an owned run.
+When failed startup has already cleaned up the cluster, it can report that
+no cluster remains. Before forwarding logs or events, inspect them privately
+and redact credentials. Avoid dumping Secrets, pod environments and resolved
+Compose output.
+
+- **Job failed or stayed pending.** Check the Kafka, PostgreSQL and ClickHouse
+  pods, claim binding, DNS and readiness. Review logs for the individual Job
+  with `kube logs job/pg-migrate --tail=100` (or `job/ch-migrate` or
+  `job/topic-init`). Investigate the first failure before retrying. In a healthy
+  owned run, verify idempotence with
+  `python3 -B scripts/k8s.py verify --run reviewer-01 --repeat-bootstrap`.
+  It deletes and re-creates only the three bootstrap Jobs and checks convergence
+  while retaining claims. It does not recover an already failed workload startup.
+- **CrashLoopBackOff or failed rollout.** Check pod conditions and restart counts,
+  then inspect bounded previous logs with `kube logs POD --previous --tail=100`.
+  Check readiness and peer Service endpoints before increasing resource limits.
+  Inspect Secret references by name and use the private provisioning helper for
+  valid values. Keep the ConfigMap inputs in Git. In an isolated test run,
+  deploy changed source under a new run ID. For retained clusters, review
+  ConfigMap and migration diffs, back up first, apply through the cluster's
+  normal rollout process and `kube rollout status deployment/NAME --timeout=300s`.
+  Follow the stopped-owner handover before changing detector rules.
+- **Replica or telemetry gaps.** Check ready pods and endpoints per workload,
+  then Prometheus coverage across all partitions of each group. Replicas that
+  serve readiness can still have an incomplete scrape. `partial_coverage`
+  renders as **Unavailable**, never zero. Diagnose missing series and wait for
+  the expected coverage before interpreting lag or declaring recovery.
+- **Broker or PVC problem.** Check broker readiness, metadata quorum, leader
+  assignment and in-sync replicas against the selected topology. Preserve
+  the Kafka cluster ID, broker ordinals and claim bindings with retained
+  storage. Changing an ID or switching to another topology against existing
+  volumes can strand the data. Confirm cluster, namespace, owner, affected
+  claims, retention and backups before authorizing any destructive reset.
+  For the isolated disposable cluster, `make k8s-down RUN=reviewer-01` validates
+  ownership before deleting that run. Use a new run ID for fresh claims.
+  Retained clusters require a separately confirmed recovery plan.
+
+### Detector history without a group checkpoint
+
+Older detectors before the Phase 5 startup-race correction could persist a
+partition manifest or ownership fence before the corresponding Kafka group
+checkpoint became durable. A retained manifest/fence with missing group
+metadata is a distinct case from a checkpoint whose offset aged out of the
+log. Preserve the affected partition's topic, offsets, group metadata and PG
+history. Stop all detector owners before investigating. Correlate the source
+partition, group and immutable manifest/fence with a known consistent backup.
+Automatic checkpoint, fence or group rewrites risk violating identity and
+replay guarantees. Restore a compatible backup or obtain a separately reviewed
+recovery decision. The [ADR 0012 tool](decisions/0012-detector-history-recovery.md)
+handles expired checkpoint history and refuses missing group-checkpoint inputs.
+Also check the [retention margin](#pin-retention-hazard) before restarting.
+
+## Vulnerability scans
+
+```sh
+python3 -B scripts/scan.py --inventory
+python3 -B scripts/scan.py --group dependencies
+python3 -B scripts/scan.py --group owned-images
+python3 -B scripts/scan.py --group upstream-images
+```
+
+The dependency scan checks both Go build modes, npm's locked tree and a hashed
+Python export from uv.lock. The image scan builds Sentinel-owned images from
+source and scans the transitively used upstream pins separately. Owned HIGH
+or CRITICAL npm and image findings, reachable Go findings, and pip findings
+block. Unknown owned image severity and invalid, missing or failed scanner
+reports also block. Upstream findings are advisory. A tool, build or database
+failure still fails the scan. Check safe disk headroom for database downloads,
+including Trivy's Java database.
+
+Triage a blocker against the upstream advisory and fix it where possible.
+An explicitly approved temporary exception in
+[`security/vuln-allowlist.json`](../security/vuln-allowlist.json)
+must specify the exact scanner, scope, target, advisory, package and version,
+with acceptance and expiry dates in UTC and a concrete reason. Re-run the
+matching scan. Expired, malformed, duplicate or stale exceptions fail the gate.
+The [vulnerability-gates ADR](decisions/0016-vulnerability-gates.md) records
+the policy.
+
+Keep the kind and demo resource floors intact. Free only known regenerable
+caches or explicitly authorized test resources. Preserve existing `sentinel`
+and `sentinel-p4-demo-*` projects and avoid global Docker pruning. Where
+`origin` is billing-locked, the authorized `ci` mirror is
+`chocopie247/Sentinel`. Record the exact revision, run URL and test conclusions
+there, and attach runtime and benchmark evidence to the revision that produced it.

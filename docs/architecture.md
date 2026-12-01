@@ -1,48 +1,89 @@
 # Architecture
 
-Phase 3 local and hosted acceptance passed; final goal verification is 59/59.
-Phase 4 verification passed (re-verified 2026-11-16; hosted run 43714363178 green). Phase 5
-observability, resilience and the bench tooling are implemented; the real benchmark run is pending. The scoped
+Sentinel runs five Go services, a React dashboard, and the stores and
+telemetry below. The [benchmark reports](../benchmarks/README.md) record the
+measured Compose runs and their limits. The
 [reservation R2 review](../.planning/phases/03-detection-alert-pipeline/03-REVIEW-PRODUCTION-R2.md)
-is clean and closes CR-02-R1 for conforming reservation-protocol writers. This
-document describes the implemented detection/recovery contract. Local gate
-results and their limits are recorded in the
-[acceptance evidence](../.planning/phases/03-detection-alert-pipeline/03-ALERT-RESERVATION-EVIDENCE.md),
-with earlier scenario proof in the
-[Plan 13 summary](../.planning/phases/03-detection-alert-pipeline/03-13-SUMMARY.md).
+covers conforming reservation-protocol writers. The
+[deployment guide](kubernetes.md) describes the Kubernetes validation flow.
 
 ## Running flow
 
 ```mermaid
 flowchart LR
-  G[Synthetic generator] --> I[Authenticated ingest]
-  I --> E[(Kafka events)]
-  E --> W[Event writer]
-  W --> CH[(ClickHouse events)]
-  E --> D[Detector: event-time windows]
-  D --> PGD[(PostgreSQL operational decisions)]
-  PGD -->|allowed canonical bytes| A[(Kafka alerts)]
-  A --> AW[Alert writer]
-  AW --> PGR[(PostgreSQL permanent alert reservation)]
-  PGR -->|committed canonical bytes| AW
-  AW --> CHA[(ClickHouse immutable detections)]
-  CHA --> PG[(PostgreSQL workflow and list index)]
+  subgraph Clients["Local clients"]
+    G[Synthetic generator]
+    B[Analyst browser]
+  end
+  subgraph Apps["Application network"]
+    I[Ingest]
+    UI[React via nginx]
+    Q[Query API]
+    D[Detector]
+    W[Event writer]
+    AW[Alert writer]
+  end
+  subgraph Data["Private stores"]
+    E[(Kafka events)]
+    A[(Kafka alerts)]
+    R[(Redis quotas)]
+    CH[(ClickHouse events and detections)]
+    PG[(PostgreSQL keys, decisions, reservations, workflow and delivery)]
+  end
+  G -->|scoped key| I
+  B -->|loopback HTTP| UI
+  UI -->|JWT request and SSE| Q
+  I --> R
+  I -->|verify key| PG
+  I --> E
+  E --> W --> CH
+  E --> D
+  D -->|persist decision| PG
+  D -->|publish allowed alert| A
+  A --> AW
+  AW -->|reserve and record workflow| PG
+  AW -->|store immutable detection| CH
+  Q -->|tenant-filtered reads| CH
+  Q -->|workflow and durable delivery| PG
 ```
 
-Ingest acknowledges only complete all-ISR publication. Event-writer commits its
-partition-contiguous source prefix after ClickHouse acknowledgement. Detector
-commits recovery pins after durable decisions and allowed publication; alert-writer
-commits after both alert stores succeed. These are independently acknowledged
-effects, not a distributed transaction. Identical physical publications/inserts
-can repeat; visible identities deduplicate immediately.
+Ingest acknowledges after Kafka acknowledges the batch. Event-writer commits
+its partition-contiguous source prefix after ClickHouse acknowledgement.
+Detector commits recovery pins after durable decisions and allowed publication.
+Alert-writer commits after both alert stores succeed. Each effect has its own
+acknowledgement. Physical publications and inserts can repeat, and reads
+deduplicate visible identities.
 
-The five binaries live under `backend/cmd/`. Query-api currently provides the
-authenticated tenant-scoped event lookup. Complete alert APIs, workflow mutation,
-JWT/session login, SSE and the analyst dashboard belong to Phase 4. Compose lives
-in `deployments/compose/docker-compose.yml`; rules live in `config/rules.yaml`.
-`backend/tools/{keyctl,chmigrate,detection-state,check-alerts}` are tools, not
-public service endpoints. Dependencies/toolchains remain pinned in the existing
-module, lockfiles and images; this slice adds no framework or dependency.
+The five binaries live under `backend/cmd/`. Query API authenticates event
+search, alert investigation and triage, and SSE. Compose lives in
+`deployments/compose/`. The shared rules file lives in `config/rules.yaml`.
+
+## Deployment boundaries
+
+```mermaid
+flowchart LR
+  S[Clean checkout] --> B[Go and React multi-stage builds]
+  B -->|SHA-tagged images| K[Owned kind node]
+  C[Kustomize base or kind overlay] --> N
+  P[Private run credential file] -->|separately provisioned Secret| N
+  U[Local reviewer] -->|loopback port-forward| W
+  subgraph N["Sentinel namespace, private Services"]
+    W[Web and query API]
+    J[Topic init and database migration Jobs]
+    A[Five services and telemetry]
+    D[(Kafka, PostgreSQL, ClickHouse, Redis)]
+    J --> D
+    A --> D
+  end
+  K --> N
+```
+
+Kustomize renders non-secret settings and mounted configuration. Bootstrap
+Jobs provision topics and schemas before the runner accepts application
+readiness. Both profiles use internal plaintext in local mode. Production
+requires TLS at the edge and for PostgreSQL and Redis, plus deployment-specific
+network and secret policy. The [Kubernetes guide](kubernetes.md#kafka-failure-boundary)
+defines which failures the base Kafka topology can tolerate.
 
 ## Event-time rules and identity
 
@@ -124,7 +165,7 @@ limits, not a process-RSS or throughput guarantee. Exhaustion stops before unsaf
 mutation; it does not evict unexpired evidence. See [operations](operations.md)
 and [rules/handover](rules.md) for retention and stopped-owner transitions.
 
-## Alert storage and Phase 4 handoff
+## Alert storage and delivery
 
 Before any CH insert, the writer commits a permanent global-ID reservation in
 PG's separate `alert_reservations` operational table. It stores tenant, immutable
@@ -164,11 +205,12 @@ and [stopped-writer rollout](operations.md#reservation-protocol-rollout).
 
 PG stores denormalized list fields and immutable fingerprint alongside unique
 `alert_id`, unique identity-allocated `seq`, status, assignee, optimistic version
-and updated time. CH stores evidence. No alert TTL or operational-ledger cleanup
-is invented. Sequence allocation is not commit order: a lower seq may commit
-after a higher one. Phase 4 must design and prove backfill that handles this;
-`seq > last_seen` alone is not a lossless SSE protocol. No stream implementation
-is included here. See [ADR 0008](decisions/0008-alert-list-source-and-conflicts.md).
+and updated time. CH stores evidence. Allocation order can differ from commit
+order. The PostgreSQL delivery projection serializes its own cursor in commit
+order, supports finite tenant-scoped backfill, and supplies the authenticated SSE
+stream. See [ADR 0008](decisions/0008-alert-list-source-and-conflicts.md) for
+list authority and [ADR 0009](decisions/0009-gap-safe-alert-delivery.md) for
+cursor and recovery semantics.
 
 ## Telemetry flow
 
@@ -193,8 +235,8 @@ flowchart LR
 ```
 
 Each binary owns an injected Prometheus registry and serves it on its private
-ops listener. Prometheus (overlay only) scrapes every replica through Compose
-DNS. Grafana and query-api read Prometheus; query-api uses fixed queries for
+ops listener. Prometheus discovers Compose replicas through DNS and scrapes the private
+Kubernetes operations Services in the kind profile. Grafana and query-api read Prometheus; query-api uses fixed queries for
 `GET /api/v1/system` and `GET /api/v1/metrics/lag`, and probes `/readyz` itself
 so readiness does not depend on Prometheus. Both are limited to operator tenants
 ([ADR 0014](decisions/0014-operator-tenant-allowlist.md)). Lag is

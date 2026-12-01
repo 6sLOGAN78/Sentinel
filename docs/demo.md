@@ -19,7 +19,12 @@ The script owns the new `sentinel-bench-<run>` project. It provisions private
 credentials, runs the migrations, checks every step and tears down the containers,
 volumes and local images created by that run. The private bench environment and
 key files are under `.local/bench/<run>/` during the run. JWTs are short-lived
-and held in memory. Keep private credentials and raw logs out of tickets,
+and held in memory by the runner. During the run, sign in to Grafana at
+`http://127.0.0.1:33000` as `admin` using the generated
+`SENTINEL_GRAFANA_ADMIN_PASSWORD` from `.local/bench/<run>/env`.
+For manual dashboard sign-in on the preserved development stack, use the
+[development login procedure](operations.md#mint-a-development-access-token).
+Keep private credentials and raw logs out of tickets,
 commits and terminal captures.
 
 | Loopback port | Service |
@@ -46,9 +51,10 @@ The isolated commands cover the scenarios in spec §17:
 Each successful step emits `PASS N/9`. The run has a 45-minute outer bound,
 and failure or failed teardown returns a nonzero exit. The fresh overload report
 stays under `.local/demo/<run>/results/`. Its workload has its own rate caps.
-The committed million-event report covers a separate experiment whose detection
-publication percentiles include crash replay. Fresh-clone acceptance for Phase 6
-is recorded in [the Phase 6 validation plan](../.planning/phases/06-kubernetes-hardening-docs/06-VALIDATION.md).
+The committed [million-event report](../benchmarks/results/2026-11-20-sustained-restart.md)
+covers a separate experiment whose detection publication percentiles include crash
+replay. The fresh-clone acceptance criteria are in
+[the Phase 6 validation plan](../.planning/phases/06-kubernetes-hardening-docs/06-VALIDATION.md).
 
 ## Appendix — preserved-state acceptance history
 

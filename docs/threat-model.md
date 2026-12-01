@@ -1,13 +1,10 @@
 # Detection and alert pipeline threat model
 
-This is the scoped Phase 3 trust model, not a security certification. Local
-acceptance gates passed. The registered-threat audit found all 78 declared
-threats closed. Final summary reconciliation,59/59goal verification and all nine
-hosted jobs passed; this is not a security certification. Scoped reservation
-[R2 review](../.planning/phases/03-detection-alert-pipeline/03-REVIEW-PRODUCTION-R2.md)
-is clean (zero findings), closing CR-02-R1 for conforming protocol writers without
-certifying deployment or this complete threat model. The [architecture](architecture.md) describes the selected protocol;
-per-plan execution summaries distinguish observed tests from pending evidence.
+This document covers Sentinel's pipeline, analyst workflow and deployment
+boundaries. Historical Phase 3 acceptance and the scoped
+[reservation R2 review](../.planning/phases/03-detection-alert-pipeline/03-REVIEW-PRODUCTION-R2.md)
+cover conforming reservation-protocol writers. See the
+[architecture](architecture.md) for the current system.
 
 ## Assets and boundaries
 
@@ -173,5 +170,34 @@ scope. Mitigation: local gates and scoped commits come first; publication and ho
 CI need a separate explicit approval, and user-dirty files are never staged.
 Hosted results are not inferred from local checks.
 
-Residual limit: the base Compose file now wires the rules file into query-api, but a
-real `make dev-up` and hosted CI have not yet confirmed it.
+## Deployment and supply-chain boundaries
+
+| Crossing | STRIDE categories | Control and verification |
+| --- | --- | --- |
+| Local client to ingest, web or query | Spoofing, elevation of privilege, information disclosure | Scoped hashed producer keys and verified JWT identity, server-side roles and tenant isolation. The Phase 4 auth, tenant and triage suites exercise invalid credentials, foreign IDs and role enforcement. |
+| Kafka or request data to processing and storage | Tampering, denial of service | Bounded JSON, record and batch sizes, Redis quotas, finite queues, timeouts and parameterized SQL. Poison records use a bounded, redacted DLQ record. Integration and overload suites exercise refusal, replay and load shedding. |
+| Workflow mutation to audit and delivery | Repudiation, tampering | The authenticated actor and time are server controlled. Workflow mutation and its audit insert share a PostgreSQL transaction. Delivery and triage tests cover optimistic versions and durable cursors. |
+| Kubernetes operator to workloads | Elevation of privilege, information disclosure, tampering | Restrict Kubernetes RBAC and protect the owned kubeconfig, Docker socket and private Secret inputs. Verify the context and workload identity. Static policy checks ensure private Services, workload resource/probe settings and out-of-band Secret references. |
+| Registry, Actions and tool releases to builds | Tampering, spoofing | Pin image digests and full Action commit SHAs. Verify pinned tool checksums before install. Build owned images from the committed source. The dependency and owned-image gates fail on blocking findings or invalid scans. Upstream findings are advisory, and a failed upstream scan is an error. |
+| Retention, worker outages and storage | Denial of service, tampering | Use bounded shutdown, retain replay pins and backups, and verify recovery before replacing anything. Kind and the single-instance datastores have no HA. See the [Kafka failure boundary](kubernetes.md#kafka-failure-boundary). |
+
+### Spec security checklist and ASVS Level 1
+
+Use [OWASP ASVS Level 1](https://owasp.org/projects/ASVS/) as a review baseline.
+
+| Area | Implemented controls and remaining obligations |
+| --- | --- |
+| Authentication and sessions | Verified tenant from the scoped API key or JWT. Keys are stored hashed. Short-lived development JWTs travel in headers and remain in dashboard memory. A production issuer and edge TLS require separate provisioning. |
+| Authorization | Server-side viewer reads, analyst triage and admin/operator restrictions, including the [operator tenant allowlist](decisions/0014-operator-tenant-allowlist.md). Key management is an operator CLI function. Tests cover cross-tenant IDs, missing scopes, viewer triage refusal and operator-tenant policy. |
+| Validation and data access | Strict bounded parsing, parameterized SQL, bounded query deadlines, Redis rate limits and encoded UI text. Prefer the same-origin web proxy and preserve narrowly scoped origins. |
+| Configuration and secrets | `.env.example` contains placeholders. Run credentials stay under owner-only `.local` paths, and Kubernetes Secrets are provisioned separately. Keep CI secrets and repository secret scanning governed through the hosting settings. |
+| Communications and exposure | Development traffic uses local HTTP and internal plaintext. Datastores and telemetry stay on private Services or loopback. A production operator must enable production mode, TLS at the edge and for PostgreSQL and Redis, and enforce network isolation and RBAC. |
+| Error and audit logging | Structured logs omit credentials, request bodies and sensitive query data. Producer authentication errors and role-sensitive workflow transitions are audited. Audit/log access and retention remain operator responsibilities. |
+| Synthetic data | Demo and benchmark fixtures use documentation IP ranges `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24` and fake identities. Keep real user data and credentials out of these runs and shared reports. |
+
+The Kubernetes package installs no ingress-nginx controller. The scan workflow
+uses the pinned Trivy CLI directly and excludes trivy-action. The
+[scan decision](decisions/0016-vulnerability-gates.md) defines exception
+scope and expiry, and the [operations runbook](operations.md#vulnerability-scans)
+covers triage. Review these controls alongside live acceptance evidence before
+releasing a specific revision.

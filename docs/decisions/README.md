@@ -18,3 +18,5 @@ Short MADR-style records. Each has Status, Context, Decision and Consequences se
 | [0012](0012-detector-history-recovery.md) | Detector expired-history recovery |
 | [0013](0013-non-idempotent-bounded-producers.md) | Non-idempotent bounded Kafka producers |
 | [0014](0014-operator-tenant-allowlist.md) | Operator tenant allowlist for platform-wide views |
+| [0015](0015-kubernetes-packaging.md) | Package development Kubernetes with Kustomize |
+| [0016](0016-vulnerability-gates.md) | Gate dependencies and owned images, report on upstream images |
