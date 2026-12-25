@@ -398,8 +398,13 @@ td {
   padding: 10px 16px;
   vertical-align: top;
   border-top: 1px solid var(--border);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   font-size: 14px;
+}
+
+td.identifier,
+td .identifier {
+  overflow-wrap: anywhere;
 }
 
 th {
