@@ -26,7 +26,7 @@ Current focus: Phase 6 (Kubernetes, Hardening & Docs) is complete. All 12 plans 
 Phase: 6 (Kubernetes, Hardening & Docs)
 Plan: 12 of 12 executed
 Status: Milestone complete
-Last activity: 2026-12-25 — Completed quick task 261225-qag: Retool DESIGN.md restyle of web dashboard
+Last activity: 2026-12-25 — Completed quick task 261225-r2d: Datadog-based console redesign of web dashboard
 
 - Research reused and six historical questions explicitly resolved from the later context amendments; primary pin rechecks documented in 06-PIN-EVIDENCE.md.
 - DEP-01..DEP-05 covered; all 13 locked decisions including D-07a mapped in 06-SOURCE-AUDIT.md. SDK decision gate passes 12/12 base IDs; amendment coverage independently reviewed.
@@ -287,6 +287,7 @@ Historical closure before the repeat failure:
 | 261120-x5u | 2026-11-20 | Separate `phase5` CI job (chaos/scale); `make test-integ` skips exactly those tests; hosted run pending push | `.planning/quick/261120-x5u-separate-phase5-ci-job-for-chaos-and-sca/` |
 | 261121-q7t | 2026-11-21 | Trim integration aggregate: `make test-integ` also skips the 40 phase3-owned `./test/...` families (still run once in `phase3`); local aggregate 249s 64/64 PASS; predicted hosted job ~18m of 45m; 557cd43; not pushed | `.planning/quick/261121-q7t-trim-integration-aggregate-phase3-owned/` |
 | 261225-qag | 2026-12-25 | Restyle `web/` dashboard with Retool DESIGN.md tokens (dark canvas, blue primary, Inter headings); tests 217/217, build and lint pass | `.planning/quick/261225-qag-restyle-web-dashboard-with-retool-design/` |
+| 261225-r2d | 2026-12-25 | Full dark console redesign of `web/` on Datadog DESIGN.md tokens; README design section and screenshot note; tests 217/217, build and lint pass | `.planning/quick/261225-r2d-datadog-design-tokens-for-web-dashboard/` |
 
 ## Binding Decisions / Limits
 

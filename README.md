@@ -34,7 +34,11 @@ Sign in with a short-lived development token to investigate a tenant’s alerts,
   </tr>
 </table>
 
-The screenshots show the local Compose stack with synthetic events and detections. See the [dashboard guide](web/README.md) for sign-in, routes, and local testing.
+**Screenshot note:** the images above were captured before the dark console redesign and still show the earlier warm theme. They show the local Compose stack with synthetic events and detections, and will be regenerated from a running stack. See the [dashboard guide](web/README.md) for sign-in, routes, and local testing.
+
+### Design
+
+The dashboard is a dark observability console for analysts and operators. It uses a near-black canvas, a violet primary, white ink, hairline borders, and 4 to 6 px corners, so severity and status colours carry the meaning. The palette and component rules follow [Datadog's DESIGN.md](https://www.shadcn.io/design/datadog) from shadcn.io, adapted for Sentinel. Headings and body text use Inter, which stands in for Datadog's proprietary face. All tokens are CSS variables in [`web/src/styles.css`](web/src/styles.css).
 
 ## Reviewer quickstart
 
